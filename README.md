@@ -44,8 +44,15 @@ It also holds the planner's tools:
 - Warnings when the same vehicle has another ride within 3 hours, or the group is bigger than the vehicle.
 - The month's booked total, and lists of upcoming, new, past and all bookings.
 
-Importing Viator and Renato bookings from Gmail stays in the claude.ai planner (the **Email imports ↗** button),
-since it needs a Gmail connection.
+**Viator & Calendar** (`/admin/connect`) gives the owner a Google Apps Script to paste once into script.google.com,
+signed in as the business Gmail. Every 5 minutes it:
+
+- sends new Viator booking emails to `/api/sync/viator`, which adds, amends or cancels the booking (matched by its
+  `BR-` reference; parser in `lib/viator.ts`). Viator bookings arrive as **New**, since Viator rarely gives a pickup time;
+- reads `/api/sync/calendar` and keeps a Google Calendar called **Advenza Bookings** in step with the panel.
+
+Both endpoints take a key derived from `ADMIN_PASSWORD` (`x-advenza-token` header); changing the password means
+pasting the script again. Renato's bookings still come in through the claude.ai planner (the **Email imports ↗** button).
 
 It needs two settings in the Vercel project (**Settings → Environment Variables**), then a redeploy:
 

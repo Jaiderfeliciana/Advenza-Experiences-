@@ -44,3 +44,10 @@ export async function isSignedIn() {
   if (!exp || !sig || !same(sig, sign(exp))) return false;
   return Number(exp) > Date.now() / 1000;
 }
+
+/**
+ * The key the Google Apps Script (Gmail → Viator import, Google Calendar sync) sends.
+ * Derived from the password, so changing the password means pasting the script again.
+ */
+export const syncToken = () => sign("apps-script-sync:v1").slice(0, 32);
+export const checkSyncToken = (t: string) => adminConfigured() && same(t, syncToken());

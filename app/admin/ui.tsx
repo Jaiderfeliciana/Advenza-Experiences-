@@ -32,7 +32,8 @@ export function Shell({ children, signedIn }: { children: React.ReactNode; signe
         </Link>
         {signedIn && (
           <div className="adm-row">
-            <a href={PLANNER_URL} target="_blank" rel="noopener" className="adm-link" title="Viator and Renato email imports">Email imports ↗</a>
+            <Link href="/admin/connect" className="adm-link" title="Viator emails and Google Calendar">Viator &amp; Calendar</Link>
+            <a href={PLANNER_URL} target="_blank" rel="noopener" className="adm-link" title="Renato email imports (claude.ai planner)">Email imports ↗</a>
             <form action={logout}><button type="submit" className="adm-link">Sign out</button></form>
           </div>
         )}
@@ -60,7 +61,7 @@ export function BookingCard({ b, today, open, showDate }: { b: Booking; today: s
     ["Phone", b.phone],
     ["Email", b.email],
     ["Notes", b.notes],
-    ["Booked via", sourceLabel(b.source)],
+    ["Booked via", sourceLabel(b.source) + (b.ref ? ` · ${b.ref}` : "")],
     ["Received", new Date(b.created_at).toLocaleString("en-US", { timeZone: "America/Aruba", dateStyle: "medium", timeStyle: "short" })],
     ["Reference", `#${b.id}`],
   ];

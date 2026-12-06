@@ -25,6 +25,7 @@ export type Booking = {
   price: number | null; // USD
   source: BookingSource;
   updated_at: Date | null;
+  ref: string | null; // outside reference, e.g. the Viator booking number BR-123456789
 };
 
 export type BookingSource = "website" | "manual" | "whatsapp" | "phone" | "viator" | "other";
@@ -38,7 +39,7 @@ export const SOURCES: { key: BookingSource; label: string }[] = [
 ];
 
 /** What the booking form on the website sends. */
-export type NewBooking = Omit<Booking, "id" | "created_at" | "status" | "price" | "source" | "updated_at">;
+export type NewBooking = Omit<Booking, "id" | "created_at" | "status" | "price" | "source" | "updated_at" | "ref">;
 /** What the admin panel can set. */
 export type BookingInput = NewBooking & { status: BookingStatus; price: number | null; source: BookingSource };
 
@@ -97,7 +98,10 @@ function sql() {
       ALTER TABLE bookings
         ADD COLUMN IF NOT EXISTS price      NUMERIC(10,2),
         ADD COLUMN IF NOT EXISTS source     TEXT NOT NULL DEFAULT 'website',
-        ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ`)
+        ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS ref        TEXT`)
+    .then(() => db`CREATE UNIQUE INDEX IF NOT EXISTS bookings_ref ON bookings (ref) WHERE ref IS NOT NULL`)
+    .then(() => db`CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL, at TIMESTAMPTZ NOT NULL DEFAULT now())`)
     .catch((e) => {
     globalThis.__advenzaReady = undefined;
     throw e;
@@ -122,7 +126,7 @@ export async function createBooking(b: NewBooking): Promise<number> {
 }
 
 const COLS = (db: postgres.Sql) => db`id, created_at, status, service, vehicle, date, time, pickup, dropoff, pax, airline, flight,
-  activities, name, email, phone, notes, price::float8 AS price, source, updated_at`;
+  activities, name, email, phone, notes, price::float8 AS price, source, updated_at, ref`;
 
 export async function listBookings(): Promise<Booking[]> {
   const db = await ready();
@@ -163,4 +167,40 @@ export async function setStatus(id: number, status: BookingStatus) {
 export async function deleteBooking(id: number) {
   const db = await ready();
   await db`DELETE FROM bookings WHERE id = ${id}`;
+}
+
+export async function getBookingByRef(ref: string): Promise<Booking | null> {
+  const db = await ready();
+  const [row] = await db<Booking[]>`SELECT ${COLS(db)} FROM bookings WHERE ref = ${ref}`;
+  return row ?? null;
+}
+
+/** Adds a booking that came from outside (e.g. a Viator email), keyed by its reference. */
+export async function addImported(b: BookingInput, ref: string): Promise<number | null> {
+  const db = await ready();
+  const [row] = await db`
+    INSERT INTO bookings (ref, status, source, price, service, vehicle, date, time, pickup, dropoff, pax, airline, flight, activities, name, email, phone, notes)
+    VALUES (${ref}, ${b.status}, ${b.source}, ${b.price}, ${b.service}, ${b.vehicle}, ${b.date}, ${b.time}, ${b.pickup}, ${b.dropoff}, ${b.pax},
+            ${b.airline}, ${b.flight}, ${b.activities}, ${b.name}, ${b.email}, ${b.phone}, ${b.notes})
+    ON CONFLICT (ref) WHERE ref IS NOT NULL DO NOTHING
+    RETURNING id`;
+  return row ? (row.id as number) : null;
+}
+
+/** Bookings from a date on (YYYY-MM-DD), for the Google Calendar sync. */
+export async function listFrom(date: string): Promise<Booking[]> {
+  const db = await ready();
+  return db<Booking[]>`SELECT ${COLS(db)} FROM bookings WHERE date >= ${date} ORDER BY date, time, id`;
+}
+
+/** Small notes the panel keeps, e.g. when the Google script last checked in. */
+export async function setSetting(k: string, v: string) {
+  const db = await ready();
+  await db`INSERT INTO settings (k, v) VALUES (${k}, ${v}) ON CONFLICT (k) DO UPDATE SET v = ${v}, at = now()`;
+}
+
+export async function getSettings(): Promise<Record<string, { v: string; at: Date }>> {
+  const db = await ready();
+  const rows = await db<{ k: string; v: string; at: Date }[]>`SELECT k, v, at FROM settings`;
+  return Object.fromEntries(rows.map((r) => [r.k, { v: r.v, at: r.at }]));
 }

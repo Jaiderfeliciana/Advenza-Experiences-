@@ -157,13 +157,32 @@ export default function Booking() {
       setSend({ state: "error", error: e instanceof Error ? e.message : String(e) });
     }
   };
-  // "Send on WhatsApp" opens the chat and, in the background, saves the booking in the booking system too.
+  // "Send on WhatsApp": save the booking in the booking system first (under a second), then open
+  // WhatsApp with the booking's reference number in the message, so the owner can match the chat.
   const waSaved = useRef<{ message: string; id: Promise<number | undefined> } | null>(null);
-  const saveWhatsApp = () => {
-    if (waSaved.current?.message === message) return;
-    const id = fetch("/api/bookings", { method: "POST", headers: { "Content-Type": "application/json" }, body: payload("whatsapp"), keepalive: true })
-      .then((r) => r.json()).then((d) => (d.ok ? (d.id as number) : undefined)).catch(() => undefined);
-    waSaved.current = { message, id };
+  const sendWhatsApp = async (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    if (send.state === "sending") return;
+    const phone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    // Computers: open the new tab now (browsers only allow that straight after a click) and fill it in once saved.
+    const win = phone ? null : window.open("", "_blank");
+    setSend({ state: "sending" });
+    if (waSaved.current?.message !== message) {
+      const id = fetch("/api/bookings", { method: "POST", headers: { "Content-Type": "application/json" }, body: payload("whatsapp"), keepalive: true })
+        .then((r) => r.json()).then((d) => (d.ok ? (d.id as number) : undefined)).catch(() => undefined);
+      waSaved.current = { message, id };
+    }
+    const id = await Promise.race([waSaved.current!.id, new Promise<undefined>((r) => setTimeout(() => r(undefined), 6000))]);
+    const text = encodeURIComponent(id ? `${message}\n• Reference: #${id}` : message);
+    const number = CONTACT.whatsapp.replace(/\D/g, "");
+    const web = `https://wa.me/${number}?text=${text}`;
+    setSend(id ? { state: "sent", id } : { state: "idle" });
+    if (win) { win.location.href = web; return; }
+    if (!phone) { window.location.href = web; return; }
+    // Phones: open the WhatsApp app directly; if it doesn't open (not installed), use the web link.
+    const t = setTimeout(() => { if (!document.hidden) window.location.href = web; }, 1500);
+    document.addEventListener("visibilitychange", () => clearTimeout(t), { once: true });
+    window.location.href = `whatsapp://send?phone=${number}&text=${text}`;
   };
 
   const onPax = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -383,8 +402,8 @@ export default function Booking() {
                       <button type="button" className="btn btn-red" style={{ marginTop: 18 }} disabled={send.state === "sending"} onClick={submit}>
                         <Mail />{send.state === "sending" ? "Sending…" : "Send booking request"}
                       </button>
-                      <a href={waLink} target="_blank" rel="noopener" className="btn btn-ghost" style={{ marginTop: 18, fontWeight: 700 }} onClick={saveWhatsApp}>
-                        <WhatsAppSolid />Send on WhatsApp
+                      <a href={waLink} target="_blank" rel="noopener" className="btn btn-ghost" style={{ marginTop: 18, fontWeight: 700 }} onClick={sendWhatsApp}>
+                        <WhatsAppSolid />{send.state === "sending" ? "Opening WhatsApp…" : "Send on WhatsApp"}
                       </a>
                       {send.state === "error" && <p className="send-error" role="alert">{send.error}</p>}
                     </>

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import logo from "@/assets/images/logo.png";
 import { adminConfigured, isSignedIn } from "@/lib/auth";
+import { notifyConfigured } from "@/lib/notify";
 import { dbConfigured, listBookings, type Booking, type BookingStatus } from "@/lib/db";
 import { changeStatus, logout, removeBooking } from "./actions";
 import { AutoRefresh, ConfirmButton } from "./ClientBits";
@@ -182,6 +183,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <div key={s.label} className="adm-stat"><b>{s.value}</b><span>{s.label}</span></div>
         ))}
       </div>
+
+      {!notifyConfigured() && (
+        <p className="adm-note">
+          Email alerts for new bookings are off. To turn them on, add <code>RESEND_API_KEY</code> in Vercel&apos;s
+          environment variables and redeploy.
+        </p>
+      )}
 
       <nav className="adm-tabs" aria-label="Filter bookings">
         {VIEWS.map((x) => (

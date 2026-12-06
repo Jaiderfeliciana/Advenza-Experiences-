@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { createBooking, dbConfigured, type NewBooking } from "@/lib/db";
+import { notifyOwner } from "@/lib/notify";
 import { ALL_SERVICES, VEHICLE_CAPACITY, VEHICLE_OPTIONS } from "@/lib/site";
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -54,6 +55,9 @@ export async function POST(req: Request) {
 
   try {
     const id = await createBooking(b);
+    // Email the owner after answering the guest; a failed email never loses the booking.
+    const adminUrl = new URL("/admin", req.url).toString();
+    after(() => notifyOwner(id, b, adminUrl).catch((e) => console.error("Booking email failed", e)));
     return NextResponse.json({ ok: true, id });
   } catch (e) {
     console.error("Saving booking failed", e);

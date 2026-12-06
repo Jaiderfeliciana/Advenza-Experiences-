@@ -23,6 +23,7 @@ Then open http://localhost:3000.
 | Service photo tiles | `components/Services.tsx` |
 | Booking form (3 steps, saves the booking or sends it on WhatsApp) | `components/Booking.tsx` |
 | Saving bookings from the form | `app/api/bookings/route.ts`, `lib/db.ts` |
+| Email to the owner for each new booking | `lib/notify.ts` |
 | Admin panel (`/admin`) | `app/admin/` |
 | Contact section | `components/Footer.tsx` |
 | Scroll and pointer animations | `components/Motion.tsx` |
@@ -41,6 +42,9 @@ It needs two settings in the Vercel project (**Settings → Environment Variable
 | --- | --- |
 | `DATABASE_URL` | A Postgres database. In Vercel, **Storage → Create → Neon** adds it automatically. The bookings table is created on first use. |
 | `ADMIN_PASSWORD` | The admin password, at least 8 characters. Changing it signs everyone out. |
+| `RESEND_API_KEY` | Optional. Turns on an email to the owner for every new booking, sent through [Resend](https://resend.com). |
+| `NOTIFY_EMAIL` | Optional. Who gets those emails (comma-separated). Defaults to the business email in `lib/site.ts`. |
+| `NOTIFY_FROM` | Optional. The sender. Defaults to Resend's test sender, which only delivers to the email the Resend account was created with; verify a domain in Resend to send to anyone, e.g. `Advenza Bookings <bookings@yourdomain.com>`. |
 
 Until both are set, `/admin` shows these steps and the booking form asks guests to use WhatsApp.
 

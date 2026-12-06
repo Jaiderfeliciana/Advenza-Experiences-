@@ -26,7 +26,21 @@ export type Booking = {
 
 export type NewBooking = Omit<Booking, "id" | "created_at" | "status">;
 
-const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+/**
+ * The database address. Vercel's Neon integration names it DATABASE_URL, or <PREFIX>_URL /
+ * <PREFIX>_DATABASE_URL when a custom prefix was chosen, so look for any of those.
+ */
+function findDatabaseUrl(): string | undefined {
+  const env = process.env;
+  const isPg = (v?: string) => !!v && /^postgres(ql)?:\/\//.test(v);
+  for (const k of ["DATABASE_URL", "POSTGRES_URL"]) if (isPg(env[k])) return env[k];
+  const names = Object.keys(env)
+    .filter((k) => /_URL$/.test(k) && !/UNPOOLED|NON_POOLING|NO_SSL/.test(k) && isPg(env[k]))
+    .sort((a, b) => Number(/DATABASE_URL$/.test(b)) - Number(/DATABASE_URL$/.test(a)) || a.localeCompare(b));
+  return names.length ? env[names[0]] : undefined;
+}
+
+const url = findDatabaseUrl();
 export const dbConfigured = Boolean(url);
 
 declare global {

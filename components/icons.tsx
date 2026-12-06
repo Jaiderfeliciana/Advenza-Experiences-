@@ -51,6 +51,14 @@ export const Facebook = () => (
   </svg>
 );
 
+export const Instagram = () => (
+  <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E3262B" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="3" y="3" width="18" height="18" rx="5" />
+    <circle cx="12" cy="12" r="4" />
+    <circle cx="17.5" cy="6.5" r="0.6" fill="#E3262B" />
+  </svg>
+);
+
 export const Pin = () => (
   <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E3262B" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z" />

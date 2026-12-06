@@ -4,6 +4,8 @@ export const CONTACT = {
   whatsapp: "https://wa.me/2976991222",
   email: "advenzaexperiences@gmail.com",
   facebook: "https://www.facebook.com/share/1cypxf6fBp/",
+  instagram: "https://www.instagram.com/advenzaruba/",
+  instagramHandle: "@advenzaruba",
   location: "Hyatt Place Aruba, Oranjestad",
   hours: "Open 24 hours, 7 days a week",
 };

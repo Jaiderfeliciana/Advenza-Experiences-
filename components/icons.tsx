@@ -59,6 +59,12 @@ export const Instagram = () => (
   </svg>
 );
 
+export const TikTok = () => (
+  <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="#E3262B">
+    <path d="M16.6 2h-3.3v13.4a2.9 2.9 0 1 1-2.9-2.9c.3 0 .6 0 .9.1V9.2a6.3 6.3 0 1 0 5.3 6.2V8.6a7.9 7.9 0 0 0 4.6 1.5V6.8a4.6 4.6 0 0 1-4.6-4.6z" />
+  </svg>
+);
+
 export const Pin = () => (
   <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E3262B" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z" />

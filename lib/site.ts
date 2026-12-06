@@ -6,6 +6,8 @@ export const CONTACT = {
   facebook: "https://www.facebook.com/share/1cypxf6fBp/",
   instagram: "https://www.instagram.com/advenzaruba/",
   instagramHandle: "@advenzaruba",
+  tiktok: "https://www.tiktok.com/@advenzaexperiences1",
+  tiktokHandle: "@advenzaexperiences1",
   location: "Hyatt Place Aruba, Oranjestad",
   hours: "Open 24 hours, 7 days a week",
 };

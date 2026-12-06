@@ -1,6 +1,6 @@
 import { CONTACT } from "@/lib/site";
 import Dots from "./Dots";
-import { Facebook, Instagram, Mail, Phone, Pin, WhatsAppRing } from "./icons";
+import { Facebook, Instagram, Mail, Phone, Pin, TikTok, WhatsAppRing } from "./icons";
 
 export default function Footer() {
   const items = [
@@ -9,6 +9,7 @@ export default function Footer() {
     { href: `mailto:${CONTACT.email}`, icon: <Mail size={22} color="#E3262B" width={1.8} />, label: "Email", value: CONTACT.email },
     { href: CONTACT.facebook, icon: <Facebook />, label: "Facebook", value: "Advenza Experience" },
     { href: CONTACT.instagram, icon: <Instagram />, label: "Instagram", value: CONTACT.instagramHandle },
+    { href: CONTACT.tiktok, icon: <TikTok />, label: "TikTok", value: CONTACT.tiktokHandle },
   ];
 
   return (
@@ -30,7 +31,7 @@ export default function Footer() {
               <span className="contact-text"><span>{c.label}</span><span>{c.value}</span></span>
             </a>
           ))}
-          <div className="contact" data-fx="up" data-delay={450}>
+          <div className="contact" data-fx="up" data-delay={540}>
             <span className="contact-icon"><Pin /></span>
             <span className="contact-text">
               <span>Location</span><span>{CONTACT.location}</span><span>{CONTACT.hours}</span>

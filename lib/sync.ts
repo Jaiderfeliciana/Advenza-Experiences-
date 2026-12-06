@@ -72,6 +72,8 @@ const toInput = (b: Booking): BookingInput => ({
 
 export type CalendarEvent = {
   id: number; title: string; start: string; end: string; location: string; description: string; color: string; sig: string;
+  /** A booking a guest made (website, WhatsApp button, Viator) in the last 2 days that is still New: the script alerts the owner once. */
+  alert: boolean;
 };
 
 const sourceLabel = (s: string) => SOURCES.find((x) => x.key === s)?.label || s;
@@ -96,7 +98,9 @@ export async function calendarEvents(origin: string): Promise<{ from: string; ev
       id: b.id, title, start: start.toISOString(), end: end.toISOString(), location: b.pickup, description,
       color: b.status === "new" ? "5" : b.status === "completed" ? "8" : "",
     };
-    return { ...e, sig: createHash("sha1").update(JSON.stringify(e)).digest("hex").slice(0, 16) };
+    const alert = b.status === "new" && ["website", "whatsapp", "viator"].includes(b.source)
+      && Date.now() - new Date(b.created_at).getTime() < 2 * 86400000;
+    return { ...e, sig: createHash("sha1").update(JSON.stringify(e)).digest("hex").slice(0, 16), alert };
   });
   return { from, events };
 }

@@ -1,8 +1,11 @@
 // The Google Apps Script the owner pastes into script.google.com, signed in as the business Gmail.
 // Every 5 minutes it sends new Viator emails to the website and copies the bookings into a Google Calendar.
 
+/** Bump when the script changes, so the connect page can ask the owner to paste the new one. */
+export const SCRIPT_VERSION = "2";
+
 export function appsScript(site: string, token: string) {
-  return `// Advenza Experience: Viator emails → admin panel, and bookings → Google Calendar.
+  return `// Advenza Experience: Viator emails → admin panel, bookings → Google Calendar, and a phone alert for each new booking.\n// Version ${SCRIPT_VERSION}
 // Made by the admin panel at ${site}/admin/connect. Run "setup" once; it then runs by itself every 5 minutes.
 
 const SITE = ${JSON.stringify(site)};
@@ -25,7 +28,7 @@ function sync() {
 function call(path, options) {
   options = options || {};
   options.muteHttpExceptions = true;
-  options.headers = { 'x-advenza-token': KEY };
+  options.headers = { 'x-advenza-token': KEY, 'x-advenza-script': '${SCRIPT_VERSION}' };
   const res = UrlFetchApp.fetch(SITE + path, options);
   const code = res.getResponseCode();
   if (code === 401) throw new Error('The website did not accept the key. The admin password was probably changed: copy the script again from ' + SITE + '/admin/connect');
@@ -79,6 +82,33 @@ function syncCalendar() {
   });
   Object.keys(have).forEach(function (id) { if (!keep[id]) { have[id].deleteEvent(); removed++; } });
   console.log('Calendar: ' + added + ' added, ' + changed + ' changed, ' + removed + ' removed.');
+  alertNewBookings(cal, r.data.events);
+}
+
+// New bookings from guests → a short "New booking" event 2 minutes from now with a pop-up,
+// so the Google Calendar app on the phone shows a notification. Each booking alerts once.
+function alertNewBookings(cal, events) {
+  const props = PropertiesService.getScriptProperties();
+  const done = JSON.parse(props.getProperty('alerted') || '[]');
+  const now = Date.now();
+  // Remove alert events older than 2 days.
+  cal.getEvents(new Date(now - 7 * 86400000), new Date(now - 2 * 86400000)).forEach(function (ev) {
+    if (ev.getTag('advenzaAlert')) ev.deleteEvent();
+  });
+  events.forEach(function (e) {
+    if (!e.alert || done.indexOf(e.id) >= 0) return;
+    const start = new Date(now + 2 * 60000);
+    const when = Utilities.formatDate(new Date(e.start), 'America/Aruba', 'EEE MMM d, h:mm a');
+    const ev = cal.createEvent('📥 New booking: ' + when + ' · ' + e.title.replace(/^NEW · /, ''), start, new Date(start.getTime() + 10 * 60000),
+      { description: e.description });
+    ev.removeAllReminders();
+    ev.addPopupReminder(0);
+    ev.setColor('11'); // red
+    ev.setTag('advenzaAlert', String(e.id));
+    done.push(e.id);
+    console.log('Alert: ' + e.title);
+  });
+  props.setProperty('alerted', JSON.stringify(done.slice(-300)));
 }
 `;
 }

@@ -11,6 +11,7 @@ export async function GET(req: Request) {
   try {
     const data = await calendarEvents(new URL(req.url).origin);
     await setSetting("calendar", String(data.events.length));
+    await setSetting("script", req.headers.get("x-advenza-script") || "1");
     return Response.json(data, { headers: { "cache-control": "no-store" } });
   } catch (e) {
     console.error("Calendar feed failed", e);

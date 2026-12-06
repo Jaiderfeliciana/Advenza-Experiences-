@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { appsScript } from "@/lib/apps-script";
+import { appsScript, SCRIPT_VERSION } from "@/lib/apps-script";
 import { syncToken } from "@/lib/auth";
 import { getSettings } from "@/lib/db";
 import { CopyBox } from "../ClientBits";
@@ -28,6 +28,7 @@ export default async function ConnectPage() {
     if (via) { const v = JSON.parse(via.v); lastViator = `${v.ref || ""} ${v.result}`.trim(); }
   } catch { /* ignore */ }
   const live = cal && Date.now() - new Date(cal.at).getTime() < 20 * 60000;
+  const old = live && s.script?.v !== SCRIPT_VERSION;
 
   return (
     <Shell signedIn>
@@ -42,12 +43,21 @@ export default async function ConnectPage() {
           {lastViator && ` Last Viator email: ${lastViator} (${ago(via?.at)}).`}
         </p>
 
+        {old && (
+          <p className="adm-note">
+            <b>Update the script:</b> a new version sends a phone alert for every new booking. Copy the script below, open your
+            project on <a href="https://script.google.com/home" target="_blank" rel="noopener">script.google.com</a>, select all,
+            paste it over the old one, save, then run <b>setup</b> again (allow the new permission if Google asks).
+          </p>
+        )}
+
         <p>
           A small Google script runs in the business Google account, for free. Every 5 minutes it:
         </p>
         <ul>
           <li>adds new <b>Viator bookings</b> from Gmail to this panel, updates <b>amended</b> ones and marks <b>cancelled</b> ones;</li>
-          <li>copies every booking into a Google Calendar called <b>Advenza Bookings</b>, with all the details, and keeps it up to date.</li>
+          <li>copies every booking into a Google Calendar called <b>Advenza Bookings</b>, with all the details, and keeps it up to date;</li>
+          <li>sends a <b>phone notification</b> for every new booking a guest makes (website, WhatsApp button or Viator), through the Google Calendar app.</li>
         </ul>
 
         <h2>Set it up (about 3 minutes, once)</h2>
@@ -56,7 +66,8 @@ export default async function ConnectPage() {
           <li>Delete the text that is there, then paste the script below. Click the <b>Save</b> icon.</li>
           <li>At the top, choose <b>setup</b> in the function list and click <b>Run</b>.</li>
           <li>Google asks for permission: <b>Review permissions</b> → choose the account → <b>Advanced</b> → <b>Go to Untitled project (unsafe)</b> → <b>Allow</b>. Google says &ldquo;unsafe&rdquo; only because you wrote the script yourself instead of buying it from a store.</li>
-          <li>Done. Come back to this page: after a minute it says <b>Connected</b>. The Google Calendar app on your phone shows the <b>Advenza Bookings</b> calendar.</li>
+          <li>Done. Come back to this page: after a minute it says <b>Connected</b>. The Google Calendar app on your phone shows the <b>Advenza Bookings</b> calendar
+            (if not: tap ☰ and tick it). Make sure the Calendar app is allowed to send notifications.</li>
         </ol>
 
         <CopyBox text={appsScript(site, syncToken())} label="Copy the script" />

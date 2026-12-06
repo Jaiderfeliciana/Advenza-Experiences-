@@ -1,0 +1,133 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState, useMemo, useState } from "react";
+import { ADMIN_SERVICES, FLEET, minutes, niceTime, parseBookingMessage, seatsOf, shortVehicle, vehicleForGroup } from "@/lib/booking-text";
+import { saveBooking } from "./actions";
+
+export type FormBooking = {
+  id?: number; status: string; source: string; price: string; service: string; vehicle: string; date: string; time: string;
+  pickup: string; dropoff: string; pax: string; airline: string; flight: string; activities: string; name: string;
+  email: string; phone: string; notes: string;
+};
+
+type Other = { id: number; vehicle: string; date: string; time: string; name: string; status: string };
+
+const STATUS_OPTS = [["confirmed", "Confirmed"], ["new", "New"], ["completed", "Completed"], ["cancelled", "Cancelled"]];
+
+export default function BookingForm({
+  initial, others, sources,
+}: { initial: FormBooking; others: Other[]; sources: { key: string; label: string }[] }) {
+  const [state, action, pending] = useActionState(saveBooking, undefined);
+  const [f, setF] = useState<FormBooking>(initial);
+  const [paste, setPaste] = useState("");
+  const [pasteMsg, setPasteMsg] = useState("");
+  const set = (k: keyof FormBooking) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+    setF((x) => ({ ...x, [k]: e.target.value }));
+
+  const fill = () => {
+    const p = parseBookingMessage(paste);
+    const n = Object.keys(p).length;
+    if (!n) { setPasteMsg("No booking details found in that message. Fill the form in by hand."); return; }
+    setF((x) => {
+      const next = { ...x, ...Object.fromEntries(Object.entries(p).filter(([, v]) => v)) } as FormBooking;
+      if (!p.vehicle && p.pax) next.vehicle = vehicleForGroup(Number(p.pax));
+      if (paste.includes("Hello Advenza")) next.source = x.id ? x.source : "whatsapp";
+      return next;
+    });
+    setPasteMsg(`Filled in ${n} field${n === 1 ? "" : "s"}. Check them, then save.`);
+  };
+
+  // Same warnings as the planner: another ride for this vehicle within 3 hours, or too many passengers.
+  const warnings = useMemo(() => {
+    const w: string[] = [];
+    const t = minutes(f.time);
+    const clash = others.find((o) => o.id !== f.id && o.status !== "cancelled" && o.vehicle === f.vehicle && o.date === f.date &&
+      t != null && minutes(o.time) != null && Math.abs(minutes(o.time)! - t) < 180);
+    if (clash) w.push(`The ${shortVehicle(f.vehicle)} already has a ride at ${niceTime(clash.time)} that day (${clash.name || "no name"}, #${clash.id}).`);
+    const seats = seatsOf(f.vehicle);
+    if (seats && Number(f.pax) > seats) w.push(`The ${shortVehicle(f.vehicle)} takes up to ${seats} passengers.`);
+    return w;
+  }, [f, others]);
+
+  const field = (label: string, k: keyof FormBooking, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+    <label className="field">
+      {label}
+      <input name={k} value={f[k] ?? ""} onChange={set(k)} {...props} />
+    </label>
+  );
+
+  return (
+    <form action={action} className="adm-form">
+      {f.id ? <input type="hidden" name="id" value={f.id} /> : null}
+
+      {!f.id && (
+        <section className="adm-paste">
+          <label className="field">
+            Paste a booking message (optional)
+            <textarea value={paste} onChange={(e) => setPaste(e.target.value)} rows={4}
+              placeholder={"Paste a WhatsApp or email booking from the website, e.g.\n• Service: Airport Transfer\n• Date: 2026-12-24 at 19:30 (7:30 PM) …"} />
+          </label>
+          <div className="adm-row">
+            <button type="button" className="adm-btn" onClick={fill}>Fill in from message</button>
+            {pasteMsg && <span className="adm-hint">{pasteMsg}</span>}
+          </div>
+        </section>
+      )}
+
+      <div className="fields">
+        <label className="field">
+          Service
+          <input name="service" list="adm-services" value={f.service} onChange={set("service")} required />
+        </label>
+        <datalist id="adm-services">{ADMIN_SERVICES.map((s) => <option key={s} value={s} />)}</datalist>
+        <label className="field">
+          Vehicle
+          <select name="vehicle" value={f.vehicle} onChange={set("vehicle")}>
+            {FLEET.map((v) => <option key={v.name} value={v.name}>{v.name} (up to {v.seats})</option>)}
+            {f.vehicle && !FLEET.some((v) => v.name === f.vehicle) && <option value={f.vehicle}>{f.vehicle}</option>}
+          </select>
+        </label>
+        {field("Date", "date", { type: "date", required: true })}
+        {field("Time", "time", { type: "time", required: true })}
+        {field("Passengers", "pax", { type: "number", min: 1, max: 99, required: true })}
+        {field("Price (USD)", "price", { inputMode: "decimal", placeholder: "e.g. 135" })}
+        {field("Pickup", "pickup", { placeholder: "Hotel, condo, airport or address" })}
+        {field("Drop-off", "dropoff", { placeholder: "Optional" })}
+        {field("Airline", "airline", { placeholder: "Optional" })}
+        {field("Flight number", "flight", { placeholder: "e.g. AA 1234" })}
+        {field("Customer name", "name")}
+        {field("Phone / WhatsApp", "phone", { type: "tel" })}
+        {field("Email", "email", { type: "email" })}
+        <label className="field">
+          Status
+          <select name="status" value={f.status} onChange={set("status")}>
+            {STATUS_OPTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </select>
+        </label>
+        <label className="field">
+          Booked via
+          <select name="source" value={f.source} onChange={set("source")}>
+            {sources.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+          </select>
+        </label>
+        <label className="field full">
+          Activities / stops
+          <input name="activities" value={f.activities} onChange={set("activities")} placeholder="Optional" />
+        </label>
+        <label className="field full">
+          Notes
+          <textarea name="notes" value={f.notes} onChange={set("notes")} rows={3} placeholder="Luggage, child seats, special requests…" />
+        </label>
+      </div>
+
+      {warnings.length > 0 && <p className="adm-note" role="status">Heads up: {warnings.join(" ")}</p>}
+      {state?.error && <p className="adm-error" role="alert">{state.error}</p>}
+
+      <div className="adm-row adm-form-foot">
+        <Link href={f.id ? `/admin?view=calendar&day=${initial.date}&open=${f.id}` : "/admin?view=calendar"} className="adm-btn">Cancel</Link>
+        <button type="submit" className="btn btn-red" disabled={pending}>{pending ? "Saving…" : "Save booking"}</button>
+      </div>
+    </form>
+  );
+}

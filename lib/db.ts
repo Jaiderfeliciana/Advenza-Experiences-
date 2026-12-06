@@ -22,9 +22,25 @@ export type Booking = {
   email: string;
   phone: string;
   notes: string;
+  price: number | null; // USD
+  source: BookingSource;
+  updated_at: Date | null;
 };
 
-export type NewBooking = Omit<Booking, "id" | "created_at" | "status">;
+export type BookingSource = "website" | "manual" | "whatsapp" | "phone" | "viator" | "other";
+export const SOURCES: { key: BookingSource; label: string }[] = [
+  { key: "website", label: "Website" },
+  { key: "manual", label: "Added in panel" },
+  { key: "whatsapp", label: "WhatsApp" },
+  { key: "phone", label: "Phone" },
+  { key: "viator", label: "Viator" },
+  { key: "other", label: "Other" },
+];
+
+/** What the booking form on the website sends. */
+export type NewBooking = Omit<Booking, "id" | "created_at" | "status" | "price" | "source" | "updated_at">;
+/** What the admin panel can set. */
+export type BookingInput = NewBooking & { status: BookingStatus; price: number | null; source: BookingSource };
 
 /**
  * The database address. Vercel's Neon integration names it DATABASE_URL, or <PREFIX>_URL /
@@ -76,7 +92,13 @@ function sql() {
       email       TEXT NOT NULL,
       phone       TEXT NOT NULL,
       notes       TEXT NOT NULL DEFAULT ''
-    )`.catch((e) => {
+    )`
+    .then(() => db`
+      ALTER TABLE bookings
+        ADD COLUMN IF NOT EXISTS price      NUMERIC(10,2),
+        ADD COLUMN IF NOT EXISTS source     TEXT NOT NULL DEFAULT 'website',
+        ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ`)
+    .catch((e) => {
     globalThis.__advenzaReady = undefined;
     throw e;
   });
@@ -99,14 +121,43 @@ export async function createBooking(b: NewBooking): Promise<number> {
   return row.id as number;
 }
 
+const COLS = (db: postgres.Sql) => db`id, created_at, status, service, vehicle, date, time, pickup, dropoff, pax, airline, flight,
+  activities, name, email, phone, notes, price::float8 AS price, source, updated_at`;
+
 export async function listBookings(): Promise<Booking[]> {
   const db = await ready();
-  return db<Booking[]>`SELECT * FROM bookings ORDER BY date, time, id`;
+  return db<Booking[]>`SELECT ${COLS(db)} FROM bookings ORDER BY date, time, id`;
+}
+
+export async function getBooking(id: number): Promise<Booking | null> {
+  const db = await ready();
+  const [row] = await db<Booking[]>`SELECT ${COLS(db)} FROM bookings WHERE id = ${id}`;
+  return row ?? null;
+}
+
+export async function addBooking(b: BookingInput): Promise<number> {
+  const db = await ready();
+  const [row] = await db`
+    INSERT INTO bookings (status, source, price, service, vehicle, date, time, pickup, dropoff, pax, airline, flight, activities, name, email, phone, notes)
+    VALUES (${b.status}, ${b.source}, ${b.price}, ${b.service}, ${b.vehicle}, ${b.date}, ${b.time}, ${b.pickup}, ${b.dropoff}, ${b.pax},
+            ${b.airline}, ${b.flight}, ${b.activities}, ${b.name}, ${b.email}, ${b.phone}, ${b.notes})
+    RETURNING id`;
+  return row.id as number;
+}
+
+export async function updateBooking(id: number, b: BookingInput) {
+  const db = await ready();
+  await db`
+    UPDATE bookings SET status = ${b.status}, source = ${b.source}, price = ${b.price}, service = ${b.service}, vehicle = ${b.vehicle},
+      date = ${b.date}, time = ${b.time}, pickup = ${b.pickup}, dropoff = ${b.dropoff}, pax = ${b.pax}, airline = ${b.airline},
+      flight = ${b.flight}, activities = ${b.activities}, name = ${b.name}, email = ${b.email}, phone = ${b.phone}, notes = ${b.notes},
+      updated_at = now()
+    WHERE id = ${id}`;
 }
 
 export async function setStatus(id: number, status: BookingStatus) {
   const db = await ready();
-  await db`UPDATE bookings SET status = ${status} WHERE id = ${id}`;
+  await db`UPDATE bookings SET status = ${status}, updated_at = now() WHERE id = ${id}`;
 }
 
 export async function deleteBooking(id: number) {

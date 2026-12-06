@@ -1,16 +1,16 @@
-import Image from "next/image";
 import Link from "next/link";
-import logo from "@/assets/images/logo.png";
 import { adminConfigured, isSignedIn } from "@/lib/auth";
+import { niceDate, niceTime, shortVehicle } from "@/lib/booking-text";
+import { dbConfigured, listBookings, type Booking } from "@/lib/db";
 import { notifyConfigured } from "@/lib/notify";
-import { dbConfigured, listBookings, type Booking, type BookingStatus } from "@/lib/db";
-import { changeStatus, logout, removeBooking } from "./actions";
-import { AutoRefresh, ConfirmButton } from "./ClientBits";
+import { AutoRefresh } from "./ClientBits";
 import LoginForm from "./LoginForm";
+import { arubaDate, BookingCard, money, Shell } from "./ui";
 
 export const dynamic = "force-dynamic";
 
 const VIEWS = [
+  { key: "calendar", label: "Calendar" },
   { key: "upcoming", label: "Upcoming" },
   { key: "new", label: "New requests" },
   { key: "past", label: "Past" },
@@ -18,37 +18,10 @@ const VIEWS = [
 ] as const;
 type View = (typeof VIEWS)[number]["key"];
 
-const STATUS_LABEL: Record<BookingStatus, string> = { new: "New", confirmed: "Confirmed", completed: "Completed", cancelled: "Cancelled" };
-const NEXT_STATUSES: BookingStatus[] = ["confirmed", "completed", "cancelled", "new"];
-
-/** Today's date in Aruba, as YYYY-MM-DD. */
-const arubaDate = (offsetDays = 0) =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Aruba" }).format(new Date(Date.now() + offsetDays * 86400000));
-
-const niceDate = (d: string) =>
-  new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-
-const niceTime = (t: string) => {
-  const [h, m] = t.split(":").map(Number);
-  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
-};
-
-function Shell({ children, signedIn }: { children: React.ReactNode; signedIn?: boolean }) {
-  return (
-    <>
-      <header className="adm-top">
-        <Link href="/" className="adm-brand">
-          <span className="logo"><Image src={logo} alt="Advenza" width={132} height={132} /></span>
-          <span>Bookings admin</span>
-        </Link>
-        {signedIn && (
-          <form action={logout}><button type="submit" className="adm-link">Sign out</button></form>
-        )}
-      </header>
-      <main className="adm-main">{children}</main>
-    </>
-  );
-}
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const pad = (n: number) => String(n).padStart(2, "0");
+const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const isYmd = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
 
 function Setup() {
   return (
@@ -65,69 +38,69 @@ function Setup() {
   );
 }
 
-function BookingCard({ b, today }: { b: Booking; today: string }) {
-  const wa = b.phone.replace(/\D/g, "");
-  const rows: [string, string][] = [
-    ["When", `${niceDate(b.date)} at ${niceTime(b.time)}`],
-    ["Service", b.service],
-    ["Vehicle", b.vehicle],
-    ["Passengers", String(b.pax)],
-    ["Pickup", b.pickup],
-    ["Drop-off", b.dropoff],
-    ["Flight", [b.airline, b.flight].filter(Boolean).join(" ")],
-    ["Activities", b.activities],
-    ["Customer", b.name],
-    ["Phone", b.phone],
-    ["Email", b.email],
-    ["Notes", b.notes],
-    ["Received", new Date(b.created_at).toLocaleString("en-US", { timeZone: "America/Aruba", dateStyle: "medium", timeStyle: "short" })],
-    ["Reference", `#${b.id}`],
-  ];
+function Calendar({ all, month, day, today, open }: { all: Booking[]; month: string; day: string; today: string; open: number }) {
+  const [y, m] = month.split("-").map(Number);
+  const first = new Date(y, m - 1, 1);
+  const start = new Date(first);
+  start.setDate(1 - ((first.getDay() + 6) % 7)); // weeks start on Monday
+  const prev = ymd(new Date(y, m - 2, 1)).slice(0, 7);
+  const next = ymd(new Date(y, m, 1)).slice(0, 7);
+  const href = (mo: string, d: string) => `/admin?view=calendar&month=${mo}&day=${d}`;
+
+  const byDay = new Map<string, Booking[]>();
+  all.forEach((b) => byDay.set(b.date, [...(byDay.get(b.date) || []), b]));
+  const cells = Array.from({ length: 42 }, (_, i) => {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    return d;
+  });
+  const dayList = byDay.get(day) || [];
+
   return (
-    <details className={`adm-booking st-${b.status}`}>
-      <summary>
-        <span className="adm-time">{niceTime(b.time)}</span>
-        <span className="adm-sum">
-          <span className="adm-title">
-            {b.service}
-            <span className={`adm-pill st-${b.status}`}>{STATUS_LABEL[b.status]}</span>
-            {b.date < today && b.status === "new" && <span className="adm-pill late">Past date</span>}
-          </span>
-          <span className="adm-meta">{b.vehicle} · {b.pax} pax · {b.name}</span>
-          <span className="adm-meta">{b.pickup}{b.dropoff ? ` → ${b.dropoff}` : ""}</span>
-        </span>
-      </summary>
-      <dl className="adm-dl">
-        {rows.filter(([, v]) => v).map(([k, v]) => (
-          <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
-        ))}
-      </dl>
-      <div className="adm-actions">
-        <div className="adm-status">
-          {NEXT_STATUSES.filter((s) => s !== b.status).map((s) => (
-            <form key={s} action={changeStatus}>
-              <input type="hidden" name="id" value={b.id} />
-              <input type="hidden" name="status" value={s} />
-              <button type="submit" className={`adm-btn ${s === "confirmed" ? "primary" : ""}`}>
-                {s === "new" ? "Mark as new" : `Mark ${STATUS_LABEL[s].toLowerCase()}`}
-              </button>
-            </form>
-          ))}
+    <div className="adm-cal-wrap">
+      <section className="adm-cal" aria-label="Calendar">
+        <div className="adm-cal-head">
+          <Link href={href(prev, `${prev}-01`)} className="adm-btn" aria-label="Previous month">‹</Link>
+          <h2>{MONTHS[m - 1]} {y}</h2>
+          <Link href={href(next, `${next}-01`)} className="adm-btn" aria-label="Next month">›</Link>
+          <Link href={href(today.slice(0, 7), today)} className="adm-btn">Today</Link>
         </div>
-        <div className="adm-status">
-          {wa.length >= 7 && <a className="adm-btn" href={`https://wa.me/${wa}`} target="_blank" rel="noopener">WhatsApp customer</a>}
-          <a className="adm-btn" href={`mailto:${b.email}?subject=${encodeURIComponent(`Your Advenza booking #${b.id}`)}`}>Email customer</a>
-          <form action={removeBooking}>
-            <input type="hidden" name="id" value={b.id} />
-            <ConfirmButton className="adm-btn danger" message={`Delete booking #${b.id} for ${b.name}? This can't be undone.`}>Delete</ConfirmButton>
-          </form>
+        <div className="adm-grid">
+          {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((w) => <div key={w} className="adm-wd">{w}</div>)}
+          {cells.map((d) => {
+            const k = ymd(d);
+            const list = byDay.get(k) || [];
+            const live = list.filter((b) => b.status !== "cancelled");
+            const cls = ["adm-day-cell", d.getMonth() !== m - 1 && "out", k === today && "today", k === day && "sel"].filter(Boolean).join(" ");
+            return (
+              <Link key={k} href={href(month, k)} className={cls} aria-label={`${niceDate(k)}, ${live.length} rides`} scroll={false}>
+                <span className="n">{d.getDate()}</span>
+                {list.slice(0, 3).map((b) => (
+                  <span key={b.id} className={`chip st-${b.status}`}>{niceTime(b.time).replace(":00", "")} {shortVehicle(b.vehicle)}</span>
+                ))}
+                {list.length > 3 && <span className="more">+{list.length - 3} more</span>}
+                {live.length > 0 && <span className="adm-dots">{live.map((b) => <i key={b.id} />)}</span>}
+              </Link>
+            );
+          })}
         </div>
-      </div>
-    </details>
+      </section>
+
+      <section className="adm-day" id="day">
+        <div className="adm-row adm-day-head">
+          <h2>{day === today ? `Today · ${niceDate(day, { weekday: "long", day: "numeric", month: "long" })}` : niceDate(day)}</h2>
+          <Link href={`/admin/booking/new?day=${day}`} className="adm-btn primary">+ Add on this day</Link>
+        </div>
+        {dayList.length === 0 && <p className="adm-empty">No rides on this day.</p>}
+        {dayList.map((b) => <BookingCard key={b.id} b={b} today={today} open={b.id === open} />)}
+      </section>
+    </div>
   );
 }
 
-export default async function AdminPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+export default async function AdminPage({
+  searchParams,
+}: { searchParams: Promise<{ view?: string; month?: string; day?: string; open?: string }> }) {
   if (!dbConfigured || !adminConfigured()) return <Setup />;
 
   if (!(await isSignedIn())) {
@@ -142,8 +115,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     );
   }
 
-  const { view: v } = await searchParams;
-  const view: View = VIEWS.some((x) => x.key === v) ? (v as View) : "upcoming";
+  const q = await searchParams;
+  const view: View = VIEWS.some((x) => x.key === q.view) ? (q.view as View) : "calendar";
+  const today = arubaDate();
+  const day = isYmd(q.day) ? q.day! : today;
+  const month = q.month && /^\d{4}-\d{2}$/.test(q.month) ? q.month : day.slice(0, 7);
 
   let all: Booking[] = [];
   let loadError = "";
@@ -154,16 +130,17 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     loadError = "Couldn't load bookings from the database. Try again in a moment.";
   }
 
-  const today = arubaDate();
   const in7 = arubaDate(7);
   const live = all.filter((b) => b.status !== "cancelled");
+  const monthTotal = live.filter((b) => b.date.startsWith(month)).reduce((t, b) => t + (b.price || 0), 0);
   const stats = [
-    { label: "New requests", value: all.filter((b) => b.status === "new").length },
-    { label: "Rides today", value: live.filter((b) => b.date === today).length },
-    { label: "Next 7 days", value: live.filter((b) => b.date >= today && b.date < in7).length },
+    { label: "New requests", value: String(all.filter((b) => b.status === "new").length), href: "/admin?view=new" },
+    { label: "Rides today", value: String(live.filter((b) => b.date === today).length), href: `/admin?view=calendar&day=${today}` },
+    { label: "Next 7 days", value: String(live.filter((b) => b.date >= today && b.date < in7).length), href: "/admin?view=upcoming" },
+    { label: `Booked in ${MONTHS[Number(month.slice(5)) - 1]}`, value: money(monthTotal), href: `/admin?view=calendar&month=${month}&day=${day}` },
   ];
 
-  const shown = (() => {
+  const list = (() => {
     switch (view) {
       case "new": return all.filter((b) => b.status === "new");
       case "past": return all.filter((b) => b.date < today).reverse();
@@ -171,16 +148,15 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       default: return all.filter((b) => b.date >= today && b.status !== "cancelled");
     }
   })();
-
   const groups = new Map<string, Booking[]>();
-  shown.forEach((b) => groups.set(b.date, [...(groups.get(b.date) || []), b]));
+  list.forEach((b) => groups.set(b.date, [...(groups.get(b.date) || []), b]));
 
   return (
     <Shell signedIn>
       <AutoRefresh />
       <div className="adm-stats">
         {stats.map((s) => (
-          <div key={s.label} className="adm-stat"><b>{s.value}</b><span>{s.label}</span></div>
+          <Link key={s.label} href={s.href} className="adm-stat"><b>{s.value}</b><span>{s.label}</span></Link>
         ))}
       </div>
 
@@ -191,23 +167,34 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         </p>
       )}
 
-      <nav className="adm-tabs" aria-label="Filter bookings">
-        {VIEWS.map((x) => (
-          <Link key={x.key} href={`/admin?view=${x.key}`} className={x.key === view ? "on" : ""} aria-current={x.key === view ? "page" : undefined}>
-            {x.label}
-          </Link>
-        ))}
-      </nav>
+      <div className="adm-row adm-toolbar">
+        <nav className="adm-tabs" aria-label="Views">
+          {VIEWS.map((x) => (
+            <Link key={x.key} href={`/admin?view=${x.key}`} className={x.key === view ? "on" : ""} aria-current={x.key === view ? "page" : undefined}>
+              {x.label}
+            </Link>
+          ))}
+        </nav>
+        <Link href={`/admin/booking/new?day=${view === "calendar" ? day : today}`} className="btn btn-red adm-new">+ New booking</Link>
+      </div>
 
       {loadError && <p className="adm-error" role="alert">{loadError}</p>}
-      {!loadError && groups.size === 0 && <p className="adm-empty">No bookings here yet.</p>}
 
-      {[...groups].map(([date, list]) => (
-        <section key={date} className="adm-day">
-          <h2>{date === today ? `Today · ${niceDate(date)}` : niceDate(date)}</h2>
-          {list.map((b) => <BookingCard key={b.id} b={b} today={today} />)}
-        </section>
-      ))}
+      {!loadError && view === "calendar" && (
+        <Calendar all={all} month={month} day={day} today={today} open={Number(q.open) || 0} />
+      )}
+
+      {!loadError && view !== "calendar" && (
+        <>
+          {groups.size === 0 && <p className="adm-empty">No bookings here yet.</p>}
+          {[...groups].map(([date, items]) => (
+            <section key={date} className="adm-day">
+              <h2>{date === today ? `Today · ${niceDate(date)}` : niceDate(date)}</h2>
+              {items.map((b) => <BookingCard key={b.id} b={b} today={today} />)}
+            </section>
+          ))}
+        </>
+      )}
     </Shell>
   );
 }

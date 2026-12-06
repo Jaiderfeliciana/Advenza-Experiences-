@@ -36,6 +36,17 @@ Then open http://localhost:3000.
 (mark them confirmed, completed or cancelled, message the customer, delete).
 It is not linked from the site and is hidden from search engines.
 
+It also holds the planner's tools:
+
+- **Calendar** (the default view): a month grid with each day's rides; tap a day to see and add rides.
+- **Add and edit bookings** by hand (WhatsApp, phone, Viator…), with a price and where the booking came from.
+  Paste a WhatsApp booking message and **Fill in from message** fills the form.
+- Warnings when the same vehicle has another ride within 3 hours, or the group is bigger than the vehicle.
+- The month's booked total, and lists of upcoming, new, past and all bookings.
+
+Importing Viator and Renato bookings from Gmail stays in the claude.ai planner (the **Email imports ↗** button),
+since it needs a Gmail connection.
+
 It needs two settings in the Vercel project (**Settings → Environment Variables**), then a redeploy:
 
 | Variable | What it is |

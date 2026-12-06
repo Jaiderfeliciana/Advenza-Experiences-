@@ -89,7 +89,6 @@ function Calendar({ all, month, day, today, open }: { all: Booking[]; month: str
       <section className="adm-day" id="day">
         <div className="adm-row adm-day-head">
           <h2>{day === today ? `Today · ${niceDate(day, { weekday: "long", day: "numeric", month: "long" })}` : niceDate(day)}</h2>
-          <Link href={`/admin/booking/new?day=${day}`} className="adm-btn primary">+ Add on this day</Link>
         </div>
         {dayList.length === 0 && <p className="adm-empty">No rides on this day.</p>}
         {dayList.map((b) => <BookingCard key={b.id} b={b} today={today} open={b.id === open} />)}

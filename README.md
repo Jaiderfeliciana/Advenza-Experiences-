@@ -29,13 +29,10 @@ Then open http://localhost:3000.
 
 ## Publishing
 
-`npm run build` writes the finished site to `out/`.
+The site is hosted on Vercel. Every push to `main` publishes it automatically.
+`npm run build` writes the finished static site to `out/` if you want to host it elsewhere.
 
-GitHub Pages: `.github/workflows/deploy.yml` builds and publishes the site on every push to `main`.
-In the repository's **Settings → Pages**, set **Source** to **GitHub Actions** (once).
-
-If the site is served from a sub-path, set `NEXT_PUBLIC_BASE_PATH` (the workflow does this for GitHub Pages).
-For a custom domain or a host such as Vercel, leave it unset.
+If the site is ever served from a sub-path (e.g. GitHub Pages), set `NEXT_PUBLIC_BASE_PATH`; leave it unset on Vercel or a custom domain.
 
 ## Font
 

@@ -104,3 +104,6 @@ export const TIMES: { value: string; label: string }[] = (() => {
   }
   return out;
 })();
+
+/** The owner's booking planner (a private page on claude.ai; only people it is shared with can open it). */
+export const PLANNER_URL = "https://claude.ai/artifact/WzduFtQcgaXDHtu7Ru8tv8";

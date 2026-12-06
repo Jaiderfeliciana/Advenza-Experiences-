@@ -24,6 +24,14 @@ const INITIAL: State = {
   name: "", notes: "", airline: "", flight: "", email: "", phone: "", stops: [],
 };
 
+/** "7:30 PM" → "19:30" */
+const to24h = (t: string) => {
+  const m = t.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if (!m) return t;
+  const h = (Number(m[1]) % 12) + (m[3].toUpperCase() === "PM" ? 12 : 0);
+  return `${String(h).padStart(2, "0")}:${m[2]}`;
+};
+
 const capacityOf = (v: string) => VEHICLE_CAPACITY[v as VehicleName] ?? 25;
 
 export default function Booking() {
@@ -103,15 +111,22 @@ export default function Booking() {
   if (showActs && st.stops.length) summary.push(["Activities", st.stops.join(", ")]);
   summary.push(["Passengers", st.pax]);
 
+  // The Advenza Bookings planner reads these lines (from the email or a pasted WhatsApp message),
+  // so keep the "• Label: value" format and give the time in 24-hour form first.
+  const unsureVehicle = st.vehicle.startsWith("Not sure");
   const lines = [
     "Hello Advenza! I would like to book:", "",
-    `• Service: ${st.service}`, `• Vehicle: ${st.vehicle}`, `• Date: ${st.date} at ${st.time}`, `• Pickup: ${st.pickup}`,
+    `• Service: ${st.service}`,
+    ...(unsureVehicle ? [] : [`• Vehicle: ${st.vehicle}`]),
+    `• Date: ${st.date} at ${to24h(st.time)} (${st.time})`,
+    `• Pickup: ${st.pickup}`,
   ];
   if (st.drop.trim()) lines.push(`• Drop-off: ${st.drop}`);
   if (isAirport && flight) lines.push(`• Flight: ${flight}`);
   if (showActs && st.stops.length) lines.push(`• Activities: ${st.stops.join(", ")}`);
   lines.push(`• Passengers: ${st.pax}`, `• Name: ${st.name}`, `• Email: ${st.email.trim()}`, `• Phone: ${st.phone.trim()}`);
-  if (st.notes.trim()) lines.push(`• Notes: ${st.notes}`);
+  const notes = [unsureVehicle ? "Not sure which vehicle — please recommend one" : "", st.notes.trim()].filter(Boolean).join(". ");
+  if (notes) lines.push(`• Notes: ${notes}`);
   const message = lines.join("\n");
   const waLink = `${CONTACT.whatsapp}?text=${encodeURIComponent(message)}`;
   const mailLink =

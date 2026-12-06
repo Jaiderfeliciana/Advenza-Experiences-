@@ -1,5 +1,5 @@
 import "server-only";
-import { adminConfigured, pushTopic } from "./auth";
+import { actionSig, adminConfigured, pushTopic } from "./auth";
 import { niceDate, niceTime } from "./booking-text";
 
 // Loud phone alerts through ntfy (https://ntfy.sh, free): the owner installs the ntfy app and
@@ -8,12 +8,14 @@ const base = () => (process.env.NTFY_URL || "https://ntfy.sh").replace(/\/$/, ""
 
 type PushBooking = { service: string; date: string; time: string; name: string; pax: number; pickup: string };
 
-async function send(title: string, message: string, click?: string) {
+type Action = { action: "view" | "http"; label: string; url: string; method?: string; clear?: boolean };
+
+async function send(title: string, message: string, click?: string, actions?: Action[]) {
   if (!adminConfigured()) return;
   const res = await fetch(base(), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ topic: pushTopic(), title, message, priority: 5, tags: ["rotating_light"], ...(click ? { click } : {}) }),
+    body: JSON.stringify({ topic: pushTopic(), title, message, priority: 5, tags: ["rotating_light"], ...(click ? { click } : {}), ...(actions ? { actions } : {}) }),
     signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) throw new Error(`ntfy answered ${res.status}: ${(await res.text()).slice(0, 200)}`);
@@ -23,10 +25,17 @@ const SOURCE: Record<string, string> = { website: "website", whatsapp: "WhatsApp
 
 export function pushNewBooking(id: number, b: PushBooking, source: string, adminUrl: string) {
   const when = `${niceDate(b.date, { weekday: "short", day: "numeric", month: "short" })} ${niceTime(b.time)}`;
+  const open = `${adminUrl}?view=calendar&day=${b.date}&open=${id}`;
+  const quick = (act: string) => `${new URL(adminUrl).origin}/api/quick?id=${id}&act=${act}&sig=${actionSig(id, act)}`;
   return send(
     `New booking #${id} (${SOURCE[source] || source})`,
     `${when} · ${b.service} · ${b.name || "No name"} (${b.pax} pax)${b.pickup ? `\nPickup: ${b.pickup}` : ""}`,
-    `${adminUrl}?view=calendar&day=${b.date}&open=${id}`,
+    open,
+    [
+      { action: "http", label: "✅ Confirm", url: quick("confirm"), method: "POST", clear: true },
+      { action: "http", label: "🗑 Delete", url: quick("delete"), method: "POST", clear: true },
+      { action: "view", label: "Open", url: open },
+    ],
   );
 }
 

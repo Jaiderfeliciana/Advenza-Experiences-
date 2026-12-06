@@ -81,6 +81,19 @@ export function BookingCard({ b, today, open, showDate }: { b: Booking; today: s
             {shortVehicle(b.vehicle)} · {b.pax} pax · {b.name || "No name"}{b.price != null ? ` · ${money(b.price)}` : ""}
           </span>
           <span className="adm-meta">{b.pickup}{b.dropoff ? ` → ${b.dropoff}` : ""}</span>
+        {b.status === "new" && (
+          <span className="adm-quick">
+            <form action={changeStatus}>
+              <input type="hidden" name="id" value={b.id} />
+              <input type="hidden" name="status" value="confirmed" />
+              <button type="submit" className="adm-btn primary">Confirm</button>
+            </form>
+            <form action={removeBooking}>
+              <input type="hidden" name="id" value={b.id} />
+              <ConfirmButton className="adm-btn danger" message={`Delete booking #${b.id}${b.name ? ` for ${b.name}` : ""}? This can't be undone.`}>Delete</ConfirmButton>
+            </form>
+          </span>
+        )}
         </span>
       </summary>
       <dl className="adm-dl">

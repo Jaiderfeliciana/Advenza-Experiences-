@@ -54,3 +54,7 @@ export const checkSyncToken = (t: string) => adminConfigured() && same(t, syncTo
 
 /** The private ntfy.sh topic the owner's phone subscribes to for loud new-booking alerts. */
 export const pushTopic = () => `advenza-${sign("ntfy-topic:v1").replace(/[^A-Za-z0-9]/g, "").slice(0, 20).toLowerCase()}`;
+
+/** Signs a one-tap action (confirm / delete a booking) for the buttons on the phone alert. */
+export const actionSig = (id: number, act: string) => sign(`quick:${id}:${act}`).slice(0, 24);
+export const checkActionSig = (id: number, act: string, sig: string) => adminConfigured() && same(sig, actionSig(id, act));

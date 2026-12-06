@@ -118,3 +118,4 @@
 .adm-copy textarea { width: 100%; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; background: #0b0b0b; color: #cfcfcf; border: 1px solid rgba(255,255,255,.18); padding: 12px; resize: vertical; }
 .adm-small { font-size: 13px !important; color: #9a9a9a !important; }
 .adm-error-inline { font-size: 13px; color: #ff8a8a; }
+.adm-quick { display: flex; gap: 8px; margin-top: 8px; }

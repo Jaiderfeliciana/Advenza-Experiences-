@@ -40,9 +40,10 @@ It also holds the planner's tools:
 
 - **Calendar** (the default view): a month grid with each day's rides; tap a day to see and add rides.
 - **Add and edit bookings** by hand (WhatsApp, phone, Viator…), with a price and where the booking came from.
-  Paste a WhatsApp chat and **Add booking from message** adds it straight away (marked New and WhatsApp) and opens it:
-  with `ANTHROPIC_API_KEY` set, Claude reads any chat, in any language (`lib/ai-booking.ts`); without it, only
-  messages in the website's format are read. **Fill in the form only** fills the form instead. Bookings guests send with the
+  Paste a WhatsApp chat in the box at the top of `/admin` and **Save booking**: it's added straight away (marked New
+  and WhatsApp, with the chat in the notes) and opened. `lib/chat-reader.ts` reads dates, times, flights, hotels,
+  group size, name and phone from ordinary messages (English, Spanish, Dutch, Papiamento); with `ANTHROPIC_API_KEY`
+  set, Claude reads it instead (`lib/ai-booking.ts`). **Fill in the form only** fills the form instead. Bookings guests send with the
   website's **Send on WhatsApp** button are saved automatically (marked WhatsApp).
 - Warnings when the same vehicle has another ride within 3 hours, or the group is bigger than the vehicle.
 - The month's booked total, and lists of upcoming, new, past and all bookings.
@@ -69,7 +70,7 @@ It needs two settings in the Vercel project (**Settings → Environment Variable
 | --- | --- |
 | `DATABASE_URL` | A Postgres database. In Vercel, **Storage → Create → Neon** adds it automatically. The bookings table is created on first use. |
 | `ADMIN_PASSWORD` | The admin password, at least 8 characters. Changing it signs everyone out. |
-| `ANTHROPIC_API_KEY` | Optional. Lets **Add booking from message** read any WhatsApp chat with Claude. From [console.anthropic.com](https://console.anthropic.com) → API keys. |
+| `ANTHROPIC_API_KEY` | Optional. Has Claude read pasted WhatsApp chats instead of the built-in rules. From [console.anthropic.com](https://console.anthropic.com) → API keys. |
 | `RESEND_API_KEY` | Optional. Turns on an email to the owner for every new booking, sent through [Resend](https://resend.com). |
 | `NOTIFY_EMAIL` | Optional. Who gets those emails (comma-separated). Defaults to the business email in `lib/site.ts`. |
 | `NOTIFY_FROM` | Optional. The sender. Defaults to Resend's test sender, which only delivers to the email the Resend account was created with; verify a domain in Resend to send to anyone, e.g. `Advenza Bookings <bookings@yourdomain.com>`. |

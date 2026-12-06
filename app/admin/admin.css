@@ -119,3 +119,5 @@
 .adm-small { font-size: 13px !important; color: #9a9a9a !important; }
 .adm-error-inline { font-size: 13px; color: #ff8a8a; }
 .adm-quick { display: flex; gap: 8px; margin-top: 8px; }
+.adm-quickpaste { margin: 0 0 20px; padding: 16px; border: 1px solid rgba(255,255,255,.15); background: #121212; display: grid; gap: 10px; }
+.adm-quickpaste textarea { width: 100%; box-sizing: border-box; max-width: 100%; }

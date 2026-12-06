@@ -118,14 +118,15 @@ export async function quickAddFromMessage(_: QuickAddState, form: FormData): Pro
   if (!x) return { error: "No booking found in that message. Fill the form in by hand." };
 
   const fill = Object.fromEntries(Object.entries({ ...x, pax: x.pax ? String(x.pax) : "", missing: "", by: "" }).filter(([, v]) => v)) as Record<string, string>;
-  if (!x.date) return { error: "The message has no date, so the form below is filled in instead. Add the date, then save.", fill };
+  if (!x.date) return { error: "The message has no date (like \"Dec 24\" or \"tomorrow\"). Add the date to the message and press Save booking again.", fill };
 
   const notes = [
     x.notes,
     !x.time && "No pickup time in the message: it's set to 9:00 AM. Ask the guest and change it.",
     x.missing.length ? `Not in the message: ${x.missing.join(", ")}.` : "",
-    `Added from a pasted WhatsApp message${x.by === "ai" ? " (read by AI: check the details)" : ""}.`,
+    `Added from a pasted WhatsApp message${x.by === "ai" ? " (read by AI)" : ""}: check the details.`,
   ].filter(Boolean).join("\n");
+  const withMessage = `${notes}\n\nGuest's message:\n${text}`.slice(0, 2000);
 
   let id: number;
   try {
@@ -134,7 +135,7 @@ export async function quickAddFromMessage(_: QuickAddState, form: FormData): Pro
       date: x.date, time: x.time || "09:00", pickup: x.pickup.slice(0, 200), dropoff: x.dropoff.slice(0, 200),
       pax: Math.min(99, Math.max(1, x.pax || 1)), airline: x.airline.slice(0, 80), flight: x.flight.slice(0, 20).toUpperCase(),
       activities: x.activities.slice(0, 1500), name: x.name.slice(0, 120), email: x.email.slice(0, 200),
-      phone: x.phone.slice(0, 40), notes: notes.slice(0, 2000),
+      phone: x.phone.slice(0, 40), notes: withMessage,
     });
   } catch (e) {
     console.error("Quick add failed", e);

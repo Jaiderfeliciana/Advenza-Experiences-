@@ -3,7 +3,8 @@ import { adminConfigured, isSignedIn } from "@/lib/auth";
 import { niceDate, niceTime, shortVehicle } from "@/lib/booking-text";
 import { dbConfigured, listBookings, type Booking } from "@/lib/db";
 import { notifyConfigured } from "@/lib/notify";
-import { AutoRefresh } from "./ClientBits";
+import { quickAddFromMessage } from "./actions";
+import { AutoRefresh, QuickPaste } from "./ClientBits";
 import LoginForm from "./LoginForm";
 import { arubaDate, BookingCard, money, Shell } from "./ui";
 
@@ -166,6 +167,8 @@ export default async function AdminPage({
         </p>
       )}
 
+      {!loadError && <QuickPaste action={quickAddFromMessage} />}
+
       <div className="adm-row adm-toolbar">
         <nav className="adm-tabs" aria-label="Views">
           {VIEWS.map((x) => (
@@ -174,7 +177,7 @@ export default async function AdminPage({
             </Link>
           ))}
         </nav>
-        <Link href={`/admin/booking/new?day=${view === "calendar" ? day : today}`} className="btn btn-red adm-new">+ New booking · paste WhatsApp</Link>
+        <Link href={`/admin/booking/new?day=${view === "calendar" ? day : today}`} className="btn btn-red adm-new">+ New booking</Link>
       </div>
 
       {loadError && <p className="adm-error" role="alert">{loadError}</p>}

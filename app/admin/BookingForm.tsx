@@ -80,16 +80,15 @@ export default function BookingForm({
           <div className="adm-row">
             <button type="submit" className="adm-btn primary" formAction={quickAction} formNoValidate
               disabled={quickPending || !paste.trim()}>
-              {quickPending ? "Reading the message…" : "Add booking from message"}
+              {quickPending ? "Reading the message…" : "Save booking from message"}
             </button>
             <button type="button" className="adm-btn" onClick={fill}>Fill in the form only</button>
             {pasteMsg && <span className="adm-hint">{pasteMsg}</span>}
           </div>
           {quick?.error && <p className="adm-error-inline" role="alert">{quick.error}</p>}
           <p className="adm-hint">
-            {ai
-              ? "Add booking from message: the AI reads the chat and adds the booking straight away (marked New), then opens it so you can check it."
-              : "Add booking from message reads messages sent with the website's WhatsApp button. To read any chat, add ANTHROPIC_API_KEY in Vercel (see Viator & Calendar)."}
+            Save booking from message reads the chat (date, time, flight, hotel, people, name, phone) and saves the booking
+            straight away, marked New. Check it when it opens.
           </p>
         </section>
       )}

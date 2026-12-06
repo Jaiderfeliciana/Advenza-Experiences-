@@ -2,6 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaJSONSchemaOutputFormat } from "@anthropic-ai/sdk/helpers/beta/json-schema";
 import { ADMIN_SERVICES, FLEET, parseBookingMessage, to24h, vehicleForGroup } from "./booking-text";
+import { readChat } from "./chat-reader";
 
 /** True when ANTHROPIC_API_KEY is set in Vercel: then a pasted chat is read by Claude. */
 export const aiConfigured = Boolean(process.env.ANTHROPIC_API_KEY);
@@ -88,15 +89,21 @@ async function withClaude(text: string): Promise<ExtractedBooking | null> {
   };
 }
 
+/** No AI: the website's "• Label: value" format if it's there, else the chat reader's rules. */
 function withPattern(text: string): ExtractedBooking | null {
   const p = parseBookingMessage(text);
-  if (!Object.keys(p).length) return null;
-  const pax = Number(p.pax) || 0;
-  const missing = [!p.date && "date", !p.time && "pickup time", !p.pickup && "pickup", !p.name && "name"].filter(Boolean) as string[];
-  return {
-    service: p.service || "Airport Transfer", vehicle: p.vehicle || vehicleForGroup(pax || 1), date: p.date || "", time: p.time || "",
-    pickup: p.pickup || "", dropoff: p.dropoff || "", pax, airline: p.airline || "", flight: p.flight || "",
-    activities: p.activities || "", name: p.name || "", email: p.email || "", phone: p.phone || "", notes: p.notes || "",
-    missing, by: "pattern",
+  const c = readChat(text);
+  const pick = (k: keyof typeof p) => (p[k] || "").trim();
+  const pax = Number(pick("pax")) || c.pax;
+  const b = {
+    service: pick("service") || c.service, vehicle: pick("vehicle") || (pick("pax") ? vehicleForGroup(pax) : c.vehicle),
+    date: pick("date") || c.date, time: pick("time") || c.time, pickup: pick("pickup") || c.pickup, dropoff: pick("dropoff") || c.dropoff,
+    pax, airline: pick("airline") || c.airline, flight: pick("flight") || c.flight, activities: pick("activities") || c.activities,
+    name: pick("name") || c.name, email: pick("email") || c.email, phone: pick("phone") || c.phone, notes: pick("notes"),
   };
+  const found = [b.date, b.time, b.pickup, b.dropoff, b.pax, b.flight, b.name, b.email, b.phone].filter(Boolean).length;
+  if (!found) return null;
+  const missing = [!b.date && "date", !b.time && "pickup time", !b.pax && "number of passengers", !b.pickup && "pickup place",
+    !b.dropoff && b.service.includes("Transfer") && "drop-off place", !b.name && "guest's name", !b.phone && "phone"].filter(Boolean) as string[];
+  return { ...b, missing, by: "pattern" };
 }

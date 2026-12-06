@@ -72,6 +72,7 @@ const toInput = (b: Booking): BookingInput => ({
 
 export type CalendarEvent = {
   id: number; title: string; start: string; end: string; location: string; description: string; color: string; sig: string;
+  remind: number;
   /** A booking a guest made (website, WhatsApp button, Viator) in the last 2 days that is still New: the script alerts the owner once. */
   alert: boolean;
 };
@@ -97,6 +98,7 @@ export async function calendarEvents(origin: string): Promise<{ from: string; ev
     const e = {
       id: b.id, title, start: start.toISOString(), end: end.toISOString(), location: b.pickup, description,
       color: b.status === "new" ? "5" : b.status === "completed" ? "8" : "",
+      remind: b.status === "completed" ? 0 : 30, // pop-up on the phone this many minutes before the ride (0 = none)
     };
     const alert = b.status === "new" && ["website", "whatsapp", "viator"].includes(b.source)
       && Date.now() - new Date(b.created_at).getTime() < 2 * 86400000;

@@ -2,10 +2,10 @@
 // Every 5 minutes it sends new Viator emails to the website and copies the bookings into a Google Calendar.
 
 /** Bump when the script changes, so the connect page can ask the owner to paste the new one. */
-export const SCRIPT_VERSION = "2";
+export const SCRIPT_VERSION = "3";
 
 export function appsScript(site: string, token: string) {
-  return `// Advenza Experience: Viator emails → admin panel, bookings → Google Calendar, and a phone alert for each new booking.\n// Version ${SCRIPT_VERSION}
+  return `// Advenza Experience: Viator emails → admin panel, bookings → Google Calendar, a phone alert for each new booking\n// and a pop-up 30 minutes before each ride.\n// Version ${SCRIPT_VERSION}
 // Made by the admin panel at ${site}/admin/connect. Run "setup" once; it then runs by itself every 5 minutes.
 
 const SITE = ${JSON.stringify(site)};
@@ -79,6 +79,8 @@ function syncCalendar() {
     n.setTag('advenzaId', id);
     n.setTag('advenzaSig', e.sig);
     if (e.color) n.setColor(e.color);
+    n.removeAllReminders();
+    if (e.remind) n.addPopupReminder(e.remind); // phone pop-up before the ride
   });
   Object.keys(have).forEach(function (id) { if (!keep[id]) { have[id].deleteEvent(); removed++; } });
   console.log('Calendar: ' + added + ' added, ' + changed + ' changed, ' + removed + ' removed.');

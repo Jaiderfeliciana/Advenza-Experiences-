@@ -45,7 +45,7 @@ export default async function ConnectPage() {
 
         {old && (
           <p className="adm-note">
-            <b>Update the script:</b> a new version sends a phone alert for every new booking. Copy the script below, open your
+            <b>Update the script:</b> a new version sends a phone pop-up for every new booking and 30 minutes before every ride. Copy the script below, open your
             project on <a href="https://script.google.com/home" target="_blank" rel="noopener">script.google.com</a>, select all,
             paste it over the old one, save, then run <b>setup</b> again (allow the new permission if Google asks).
           </p>
@@ -57,7 +57,8 @@ export default async function ConnectPage() {
         <ul>
           <li>adds new <b>Viator bookings</b> from Gmail to this panel, updates <b>amended</b> ones and marks <b>cancelled</b> ones;</li>
           <li>copies every booking into a Google Calendar called <b>Advenza Bookings</b>, with all the details, and keeps it up to date;</li>
-          <li>sends a <b>phone notification</b> for every new booking a guest makes (website, WhatsApp button or Viator), through the Google Calendar app.</li>
+          <li>sends a <b>phone notification</b> for every new booking a guest makes (website, WhatsApp button or Viator), through the Google Calendar app;</li>
+          <li>pops up a <b>reminder 30 minutes before every ride</b>, even when the admin panel is closed.</li>
         </ul>
 
         <h2>Set it up (about 3 minutes, once)</h2>

@@ -179,3 +179,9 @@ img { display: block; }
   .svc-card:hover img { transform: none; }
   .ln > span, .fu, .fu2 { animation: none; }
 }
+
+/* ---------- Booking sent ---------- */
+.sent { margin-top: 18px; display: flex; flex-direction: column; gap: 6px; padding: 16px 20px; border: 1px solid rgba(157,227,180,.4); background: rgba(157,227,180,.08); font-size: 14px; line-height: 1.5; color: #d6d6d6; }
+.sent strong { color: #9de3b4; font-size: 15px; }
+.send-error { flex-basis: 100%; margin: 12px 0 0; text-align: right; font-size: 14px; color: #ff8a8e; }
+.trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }

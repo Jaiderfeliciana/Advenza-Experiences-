@@ -1,0 +1,46 @@
+import "server-only";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { cookies } from "next/headers";
+
+const COOKIE = "advenza_admin";
+const MAX_AGE = 60 * 60 * 24 * 14; // stay signed in for 14 days
+
+const password = () => process.env.ADMIN_PASSWORD || "";
+export const adminConfigured = () => password().length >= 8;
+
+// Sessions are signed with a key derived from the password (or ADMIN_SESSION_SECRET),
+// so changing the password signs everyone out.
+const key = () => process.env.ADMIN_SESSION_SECRET || `advenza-admin:${password()}`;
+const sign = (v: string) => createHmac("sha256", key()).update(v).digest("base64url");
+
+function same(a: string, b: string) {
+  const x = Buffer.from(a), y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+}
+
+export function checkPassword(input: string) {
+  return adminConfigured() && same(sign(`pw:${input}`), sign(`pw:${password()}`));
+}
+
+export async function startSession() {
+  const exp = String(Math.floor(Date.now() / 1000) + MAX_AGE);
+  (await cookies()).set(COOKIE, `${exp}.${sign(exp)}`, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/admin",
+    maxAge: MAX_AGE,
+  });
+}
+
+export async function endSession() {
+  (await cookies()).delete({ name: COOKIE, path: "/admin" });
+}
+
+export async function isSignedIn() {
+  if (!adminConfigured()) return false;
+  const v = (await cookies()).get(COOKIE)?.value || "";
+  const [exp, sig] = v.split(".");
+  if (!exp || !sig || !same(sig, sign(exp))) return false;
+  return Number(exp) > Date.now() / 1000;
+}

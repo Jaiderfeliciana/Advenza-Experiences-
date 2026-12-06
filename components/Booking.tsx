@@ -36,8 +36,13 @@ const capacityOf = (v: string) => VEHICLE_CAPACITY[v as VehicleName] ?? 25;
 
 export default function Booking() {
   const [st, setSt] = useState<State>(INITIAL);
+  const [send, setSend] = useState<{ state: "idle" | "sending" | "sent" | "error"; id?: number; error?: string }>({ state: "idle" });
+  const [company, setCompany] = useState(""); // spam trap, stays empty for people
   const formRef = useRef<HTMLFormElement>(null);
-  const set = (patch: Partial<State>) => setSt((s) => ({ ...s, ...patch }));
+  const set = (patch: Partial<State>) => {
+    setSt((s) => ({ ...s, ...patch }));
+    setSend((x) => (x.state === "sent" || x.state === "error" ? { state: "idle" } : x));
+  };
   const bind = (k: keyof State) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     set({ [k]: e.target.value } as Partial<State>);
 
@@ -129,9 +134,27 @@ export default function Booking() {
   if (notes) lines.push(`• Notes: ${notes}`);
   const message = lines.join("\n");
   const waLink = `${CONTACT.whatsapp}?text=${encodeURIComponent(message)}`;
-  const mailLink =
-    `mailto:${CONTACT.email}?subject=${encodeURIComponent(`Advenza booking request - ${st.name} - ${st.date}`)}` +
-    `&body=${encodeURIComponent(message)}`;
+
+  // Saves the booking so it shows up in the admin panel.
+  const submit = async () => {
+    setSend({ state: "sending" });
+    try {
+      const res = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          service: st.service, vehicle: st.vehicle, date: st.date, time: to24h(st.time), pickup: st.pickup.trim(),
+          dropoff: st.drop.trim(), pax: Number(st.pax), airline: isAirport ? st.airline : "", flight: isAirport ? st.flight : "",
+          activities: showActs ? st.stops.join(", ") : "", name: st.name, email: st.email, phone: st.phone, notes, company,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.error || "We couldn't send your booking just now. Please send it on WhatsApp.");
+      setSend({ state: "sent", id: data.id });
+    } catch (e) {
+      setSend({ state: "error", error: e instanceof Error ? e.message : String(e) });
+    }
+  };
 
   const onPax = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value;
@@ -168,7 +191,7 @@ export default function Booking() {
             <span data-fx="fill" className="red">60 seconds</span>
           </h2>
           <p className="lead" data-fx="up" style={{ maxWidth: 360 }}>
-            Fill in your details and send. Send it by WhatsApp or email. Email bookings land in our booking system
+            Fill in your details and send your request here or on WhatsApp. Requests land in our booking system
             instantly, and we confirm your ride and price personally.
           </p>
           <div className="steps">
@@ -176,7 +199,7 @@ export default function Booking() {
               <div style={{ transform: `scaleY(${st.step === 1 ? 0 : st.step === 2 ? 0.5 : 1})` }} />
             </div>
             <ol>
-              {["Choose your service and vehicle", "Add date, time, pickup and flight", "Send on WhatsApp — we confirm fast"].map((label, i) => {
+              {["Choose your service and vehicle", "Add date, time, pickup and flight", "Send your request — we confirm fast"].map((label, i) => {
                 const k = i + 1;
                 return (
                   <li key={k} style={{ color: k === st.step ? "#fff" : k < st.step ? "#d6d6d6" : "#8a8a8a" }}>
@@ -332,19 +355,28 @@ export default function Booking() {
                   Notes (optional)
                   <textarea placeholder="Luggage, child seats, special requests…" value={st.notes} onChange={bind("notes")} />
                 </label>
+                <label className="trap" aria-hidden="true">
+                  Company<input type="text" tabIndex={-1} autoComplete="off" value={company} onChange={(e) => setCompany(e.target.value)} />
+                </label>
               </div>
               <div className="form-foot" style={{ paddingTop: 6 }}>
                 <div style={{ marginTop: 18 }}><BackButton /></div>
                 <div className="form-foot-right" style={{ gap: "0 18px" }}>
-                  {ready ? (
+                  {send.state === "sent" ? (
+                    <div className="sent" role="status">
+                      <strong>✓ Booking request received{send.id ? ` — reference #${send.id}` : ""}</strong>
+                      <span>We&apos;ll confirm your ride and price personally by WhatsApp or email.</span>
+                    </div>
+                  ) : ready ? (
                     <>
-                      <p className="ok" style={{ marginTop: 18 }}>✓ All set — send your booking by WhatsApp or email.</p>
-                      <a href={waLink} target="_blank" rel="noopener" className="btn btn-red" style={{ marginTop: 18 }}>
-                        <WhatsAppSolid />Send booking on WhatsApp
+                      <p className="ok" style={{ marginTop: 18 }}>✓ All set — send your booking request, or send it on WhatsApp.</p>
+                      <button type="button" className="btn btn-red" style={{ marginTop: 18 }} disabled={send.state === "sending"} onClick={submit}>
+                        <Mail />{send.state === "sending" ? "Sending…" : "Send booking request"}
+                      </button>
+                      <a href={waLink} target="_blank" rel="noopener" className="btn btn-ghost" style={{ marginTop: 18, fontWeight: 700 }}>
+                        <WhatsAppSolid />Send on WhatsApp
                       </a>
-                      <a href={mailLink} className="btn btn-ghost" style={{ marginTop: 18, fontWeight: 700 }}>
-                        <Mail />Send by email
-                      </a>
+                      {send.state === "error" && <p className="send-error" role="alert">{send.error}</p>}
                     </>
                   ) : (
                     <>

@@ -1,0 +1,101 @@
+import "server-only";
+import postgres from "postgres";
+
+export type BookingStatus = "new" | "confirmed" | "completed" | "cancelled";
+export const STATUSES: BookingStatus[] = ["new", "confirmed", "completed", "cancelled"];
+
+export type Booking = {
+  id: number;
+  created_at: Date;
+  status: BookingStatus;
+  service: string;
+  vehicle: string;
+  date: string; // YYYY-MM-DD
+  time: string; // HH:MM, 24-hour
+  pickup: string;
+  dropoff: string;
+  pax: number;
+  airline: string;
+  flight: string;
+  activities: string;
+  name: string;
+  email: string;
+  phone: string;
+  notes: string;
+};
+
+export type NewBooking = Omit<Booking, "id" | "created_at" | "status">;
+
+const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+export const dbConfigured = Boolean(url);
+
+declare global {
+  // Reuse one connection pool across hot reloads and warm serverless invocations.
+  var __advenzaSql: postgres.Sql | undefined;
+  var __advenzaReady: Promise<unknown> | undefined;
+}
+
+function sql() {
+  if (!url) throw new Error("DATABASE_URL is not set");
+  globalThis.__advenzaSql ??= postgres(url, {
+    max: 1,
+    prepare: false,
+    ssl: /localhost|127\.0\.0\.1/.test(url) ? false : "require",
+  });
+  const db = globalThis.__advenzaSql;
+  globalThis.__advenzaReady ??= db`
+    CREATE TABLE IF NOT EXISTS bookings (
+      id          SERIAL PRIMARY KEY,
+      created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+      status      TEXT NOT NULL DEFAULT 'new',
+      service     TEXT NOT NULL,
+      vehicle     TEXT NOT NULL DEFAULT '',
+      date        TEXT NOT NULL,
+      time        TEXT NOT NULL,
+      pickup      TEXT NOT NULL,
+      dropoff     TEXT NOT NULL DEFAULT '',
+      pax         INTEGER NOT NULL,
+      airline     TEXT NOT NULL DEFAULT '',
+      flight      TEXT NOT NULL DEFAULT '',
+      activities  TEXT NOT NULL DEFAULT '',
+      name        TEXT NOT NULL,
+      email       TEXT NOT NULL,
+      phone       TEXT NOT NULL,
+      notes       TEXT NOT NULL DEFAULT ''
+    )`.catch((e) => {
+    globalThis.__advenzaReady = undefined;
+    throw e;
+  });
+  return db;
+}
+
+async function ready() {
+  const db = sql();
+  await globalThis.__advenzaReady;
+  return db;
+}
+
+export async function createBooking(b: NewBooking): Promise<number> {
+  const db = await ready();
+  const [row] = await db`
+    INSERT INTO bookings (service, vehicle, date, time, pickup, dropoff, pax, airline, flight, activities, name, email, phone, notes)
+    VALUES (${b.service}, ${b.vehicle}, ${b.date}, ${b.time}, ${b.pickup}, ${b.dropoff}, ${b.pax}, ${b.airline}, ${b.flight},
+            ${b.activities}, ${b.name}, ${b.email}, ${b.phone}, ${b.notes})
+    RETURNING id`;
+  return row.id as number;
+}
+
+export async function listBookings(): Promise<Booking[]> {
+  const db = await ready();
+  return db<Booking[]>`SELECT * FROM bookings ORDER BY date, time, id`;
+}
+
+export async function setStatus(id: number, status: BookingStatus) {
+  const db = await ready();
+  await db`UPDATE bookings SET status = ${status} WHERE id = ${id}`;
+}
+
+export async function deleteBooking(id: number) {
+  const db = await ready();
+  await db`DELETE FROM bookings WHERE id = ${id}`;
+}

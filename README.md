@@ -1,7 +1,7 @@
 # Advenza Experience
 
 Website for Advenza Experience — private transportation, airport transfers and tours in Aruba.
-Built with [Next.js](https://nextjs.org) (App Router, TypeScript) and exported as a static site.
+Built with [Next.js](https://nextjs.org) (App Router, TypeScript) and hosted on Vercel.
 
 ## Run it locally
 
@@ -21,18 +21,36 @@ Then open http://localhost:3000.
 | Fleet cards: rates, packages and perks | `components/Fleet.tsx` (`FLEET`) |
 | Top banner and menu | `components/Hero.tsx` |
 | Service photo tiles | `components/Services.tsx` |
-| Booking form (3 steps, sends by WhatsApp or email) | `components/Booking.tsx` |
+| Booking form (3 steps, saves the booking or sends it on WhatsApp) | `components/Booking.tsx` |
+| Saving bookings from the form | `app/api/bookings/route.ts`, `lib/db.ts` |
+| Admin panel (`/admin`) | `app/admin/` |
 | Contact section | `components/Footer.tsx` |
 | Scroll and pointer animations | `components/Motion.tsx` |
 | Styles | `app/globals.css` |
 | Photos and logo | `assets/images/` |
 
+## Admin panel
+
+`/admin` is a password-protected page where the owner sees and manages the bookings guests send from the website
+(mark them confirmed, completed or cancelled, message the customer, delete).
+It is not linked from the site and is hidden from search engines.
+
+It needs two settings in the Vercel project (**Settings → Environment Variables**), then a redeploy:
+
+| Variable | What it is |
+| --- | --- |
+| `DATABASE_URL` | A Postgres database. In Vercel, **Storage → Create → Neon** adds it automatically. The bookings table is created on first use. |
+| `ADMIN_PASSWORD` | The admin password, at least 8 characters. Changing it signs everyone out. |
+
+Until both are set, `/admin` shows these steps and the booking form asks guests to use WhatsApp.
+
+For local development, put them in `.env.local`.
+
 ## Publishing
 
 The site is hosted on Vercel. Every push to `main` publishes it automatically.
-`npm run build` writes the finished static site to `out/` if you want to host it elsewhere.
 
-If the site is ever served from a sub-path (e.g. GitHub Pages), set `NEXT_PUBLIC_BASE_PATH`; leave it unset on Vercel or a custom domain.
+`/bookings` opens the Advenza Bookings planner on claude.ai.
 
 ## Font
 

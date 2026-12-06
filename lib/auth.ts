@@ -51,3 +51,6 @@ export async function isSignedIn() {
  */
 export const syncToken = () => sign("apps-script-sync:v1").slice(0, 32);
 export const checkSyncToken = (t: string) => adminConfigured() && same(t, syncToken());
+
+/** The private ntfy.sh topic the owner's phone subscribes to for loud new-booking alerts. */
+export const pushTopic = () => `advenza-${sign("ntfy-topic:v1").replace(/[^A-Za-z0-9]/g, "").slice(0, 20).toLowerCase()}`;

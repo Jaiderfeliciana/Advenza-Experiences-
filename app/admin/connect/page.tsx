@@ -1,12 +1,13 @@
 import { headers } from "next/headers";
 import { appsScript, SCRIPT_VERSION } from "@/lib/apps-script";
-import { syncToken } from "@/lib/auth";
+import { pushTopic, syncToken } from "@/lib/auth";
+import { sendTestAlert } from "../actions";
 import { getSettings } from "@/lib/db";
-import { CopyBox } from "../ClientBits";
+import { CopyBox, TestAlertButton } from "../ClientBits";
 import { requireAdmin, Shell } from "../ui";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Connect Gmail and Google Calendar" };
+export const metadata = { title: "Connect Viator, Google Calendar and phone alerts" };
 
 const ago = (d?: Date) => {
   if (!d) return "never";
@@ -27,6 +28,7 @@ export default async function ConnectPage() {
   try {
     if (via) { const v = JSON.parse(via.v); lastViator = `${v.ref || ""} ${v.result}`.trim(); }
   } catch { /* ignore */ }
+  const topic = pushTopic();
   const live = cal && Date.now() - new Date(cal.at).getTime() < 20 * 60000;
   const old = live && s.script?.v !== SCRIPT_VERSION;
 
@@ -72,6 +74,22 @@ export default async function ConnectPage() {
         </ol>
 
         <CopyBox text={appsScript(site, syncToken())} label="Copy the script" />
+
+        <h2 id="alerts">Loud alert on your phone for every new booking</h2>
+        <p>
+          The moment a guest books (website, WhatsApp button or Viator), the free <b>ntfy</b> app on your phone rings with an
+          urgent alert. Tap it to open the booking. This works by itself; it doesn&apos;t need the Google script.
+        </p>
+        <ol>
+          <li>Install <b>ntfy</b> on your phone: <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">iPhone (App Store)</a> or{" "}
+            <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Android (Google Play)</a>. Allow notifications when it asks.</li>
+          <li>In the app, tap <b>+</b> and type this topic name exactly (keep it private, it&apos;s like a password): <code>{topic}</code>. Leave the server as ntfy.sh and tap <b>Subscribe</b>.</li>
+          <li>Press <b>Send a test alert</b> below. Your phone should ring.</li>
+          <li><b>Make it louder:</b> on Android, in ntfy open <b>Settings</b> and turn on <b>Keep alerting for highest priority</b>: it keeps ringing until you open it.
+            On iPhone, allow <b>Time Sensitive</b> notifications for ntfy (Settings → Notifications → ntfy) so alerts come through Focus / Do Not Disturb,
+            and keep the ring/silent switch on ring.</li>
+        </ol>
+        <TestAlertButton action={sendTestAlert} />
 
         <p className="adm-small">
           Viator bookings arrive as <b>New</b> so you can check them: Viator usually doesn&apos;t give a pickup time, so it is set to 9:00 AM

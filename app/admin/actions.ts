@@ -88,3 +88,16 @@ export async function saveBooking(_: SaveState, form: FormData): Promise<SaveSta
   revalidatePath("/admin");
   redirect(`/admin?view=calendar&day=${b.date}&open=${savedId}`);
 }
+
+/** Sends a test alert to the ntfy app on the owner's phone. */
+export async function sendTestAlert(_: unknown): Promise<{ ok?: boolean; error?: string }> {
+  await guard();
+  const { pushTest } = await import("@/lib/push");
+  try {
+    await pushTest();
+    return { ok: true };
+  } catch (e) {
+    console.error("Test alert failed", e);
+    return { error: "Couldn't send it just now. Try again in a minute." };
+  }
+}

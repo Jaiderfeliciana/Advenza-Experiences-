@@ -52,6 +52,12 @@ signed in as the business Gmail. Every 5 minutes it:
   `BR-` reference; parser in `lib/viator.ts`). Viator bookings arrive as **New**, since Viator rarely gives a pickup time;
 - reads `/api/sync/calendar` and keeps a Google Calendar called **Advenza Bookings** in step with the panel.
 
+The script also adds a pop-up for each new guest booking and 30 minutes before every ride.
+
+**Loud phone alerts:** every new website, WhatsApp-button or Viator booking is pushed (urgent priority) to a private
+[ntfy](https://ntfy.sh) topic shown on `/admin/connect` (`lib/push.ts`); the owner subscribes to it in the ntfy app.
+`NTFY_URL` can point at another ntfy server.
+
 Both endpoints take a key derived from `ADMIN_PASSWORD` (`x-advenza-token` header); changing the password means
 pasting the script again. Renato's bookings still come in through the claude.ai planner (the **Email imports ↗** button).
 

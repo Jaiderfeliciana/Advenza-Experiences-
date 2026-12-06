@@ -5,6 +5,7 @@ import {
   addImported, getBookingByRef, listFrom, SOURCES, updateBooking, setStatus,
   type Booking, type BookingInput,
 } from "./db";
+import { pushNewBooking } from "./push";
 import { parseViatorEmail } from "./viator";
 
 /** Today in Aruba (UTC-4, no daylight saving), as YYYY-MM-DD. */
@@ -14,7 +15,7 @@ const arubaDay = (offsetDays = 0) =>
 export type ImportResult = { result: "added" | "updated" | "cancelled" | "exists" | "past" | "not-found" | "ignored"; id?: number; ref?: string };
 
 /** Adds, updates or cancels a booking from one Viator email. Safe to send the same email twice. */
-export async function importViatorEmail(subject: string, body: string): Promise<ImportResult> {
+export async function importViatorEmail(subject: string, body: string, origin = ""): Promise<ImportResult> {
   const v = parseViatorEmail(subject, body);
   if (v.kind === "other" || !v.ref) return { result: "ignored" };
   const existing = await getBookingByRef(v.ref);
@@ -61,6 +62,10 @@ export async function importViatorEmail(subject: string, body: string): Promise<
     time: v.time || "09:00", pickup: v.pickup, dropoff: "", pax: v.pax || 1, airline: "", flight: "", activities: "",
     name: v.name, email: v.email, phone: v.phone, notes,
   }, v.ref);
+  if (id) {
+    await pushNewBooking(id, { service: v.service, date, time: v.time || "09:00", name: v.name, pax: v.pax || 1, pickup: v.pickup }, "viator", `${origin}/admin`)
+      .catch((e) => console.error("Phone alert failed", e));
+  }
   return id ? { result: "added", id, ref: v.ref } : { result: "exists", ref: v.ref };
 }
 

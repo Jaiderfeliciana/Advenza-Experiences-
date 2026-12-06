@@ -18,7 +18,7 @@ export async function POST(req: Request) {
   const subject = String(data.subject ?? "").slice(0, 500);
   const body = String(data.body ?? "").slice(0, 200_000);
   try {
-    const r = await importViatorEmail(subject, body);
+    const r = await importViatorEmail(subject, body, new URL(req.url).origin);
     await setSetting("viator", JSON.stringify({ ...r, subject }));
     if (r.id) revalidatePath("/admin");
     return Response.json(r);

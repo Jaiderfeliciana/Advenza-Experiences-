@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { niceTime, shortVehicle } from "./booking-text";
 import {
-  addImported, getBookingByRef, listFrom, SOURCES, updateBooking, setStatus,
+  addImported, getBookingByRef, getSettings, listFrom, listUnanswered, setSetting, SOURCES, updateBooking, setStatus,
   type Booking, type BookingInput,
 } from "./db";
 import { pushNewBooking } from "./push";
@@ -110,4 +110,22 @@ export async function calendarEvents(origin: string): Promise<{ from: string; ev
     return { ...e, sig: createHash("sha1").update(JSON.stringify(e)).digest("hex").slice(0, 16), alert };
   });
   return { from, events };
+}
+
+/**
+ * Rings the phone again for a new booking nobody has confirmed or deleted yet: about 5 and 10 minutes
+ * after it came in. Runs each time the Google script checks in (every 5 minutes).
+ */
+export async function remindUnanswered(origin: string) {
+  const list = await listUnanswered(16);
+  if (!list.length) return;
+  const done = await getSettings();
+  for (const b of list) {
+    const age = (Date.now() - new Date(b.created_at).getTime()) / 60000;
+    const sent = Number(done[`realert:${b.id}`]?.v || 0);
+    if ((sent === 0 && age >= 4) || (sent === 1 && age >= 9)) {
+      await setSetting(`realert:${b.id}`, String(sent + 1));
+      await pushNewBooking(b.id, b, b.source, `${origin}/admin`, true).catch((e) => console.error("Repeat alert failed", e));
+    }
+  }
 }

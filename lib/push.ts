@@ -23,12 +23,12 @@ async function send(title: string, message: string, click?: string, actions?: Ac
 
 const SOURCE: Record<string, string> = { website: "website", whatsapp: "WhatsApp", viator: "Viator" };
 
-export function pushNewBooking(id: number, b: PushBooking, source: string, adminUrl: string) {
+export function pushNewBooking(id: number, b: PushBooking, source: string, adminUrl: string, again = false) {
   const when = `${niceDate(b.date, { weekday: "short", day: "numeric", month: "short" })} ${niceTime(b.time)}`;
   const open = `${adminUrl}?view=calendar&day=${b.date}&open=${id}`;
   const quick = (act: string) => `${new URL(adminUrl).origin}/api/quick?id=${id}&act=${act}&sig=${actionSig(id, act)}`;
   return send(
-    `New booking #${id} (${SOURCE[source] || source})`,
+    `${again ? "⏰ Still waiting: " : ""}New booking #${id} (${SOURCE[source] || source})`,
     `${when} · ${b.service} · ${b.name || "No name"} (${b.pax} pax)${b.pickup ? `\nPickup: ${b.pickup}` : ""}`,
     open,
     [

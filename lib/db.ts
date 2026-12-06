@@ -204,3 +204,10 @@ export async function getSettings(): Promise<Record<string, { v: string; at: Dat
   const rows = await db<{ k: string; v: string; at: Date }[]>`SELECT k, v, at FROM settings`;
   return Object.fromEntries(rows.map((r) => [r.k, { v: r.v, at: r.at }]));
 }
+
+/** Guest bookings (website, WhatsApp button, Viator) made in the last minutes that are still New. */
+export async function listUnanswered(maxMinutes: number): Promise<Booking[]> {
+  const db = await ready();
+  return db<Booking[]>`SELECT ${COLS(db)} FROM bookings
+    WHERE status = 'new' AND source IN ('website', 'whatsapp', 'viator') AND created_at > now() - make_interval(mins => ${maxMinutes})`;
+}

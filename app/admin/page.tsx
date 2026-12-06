@@ -174,7 +174,7 @@ export default async function AdminPage({
             </Link>
           ))}
         </nav>
-        <Link href={`/admin/booking/new?day=${view === "calendar" ? day : today}`} className="btn btn-red adm-new">+ New booking</Link>
+        <Link href={`/admin/booking/new?day=${view === "calendar" ? day : today}`} className="btn btn-red adm-new">+ New booking · paste WhatsApp</Link>
       </div>
 
       {loadError && <p className="adm-error" role="alert">{loadError}</p>}

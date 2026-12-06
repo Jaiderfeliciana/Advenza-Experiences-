@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useEffect, useMemo, useState } from "react";
 import { ADMIN_SERVICES, FLEET, minutes, niceTime, parseBookingMessage, seatsOf, shortVehicle, vehicleForGroup } from "@/lib/booking-text";
-import { saveBooking } from "./actions";
+import { quickAddFromMessage, saveBooking } from "./actions";
 
 export type FormBooking = {
   id?: number; status: string; source: string; price: string; service: string; vehicle: string; date: string; time: string;
@@ -16,14 +16,21 @@ type Other = { id: number; vehicle: string; date: string; time: string; name: st
 const STATUS_OPTS = [["confirmed", "Confirmed"], ["new", "New"], ["completed", "Completed"], ["cancelled", "Cancelled"]];
 
 export default function BookingForm({
-  initial, others, sources,
-}: { initial: FormBooking; others: Other[]; sources: { key: string; label: string }[] }) {
+  initial, others, sources, ai = false,
+}: { initial: FormBooking; others: Other[]; sources: { key: string; label: string }[]; ai?: boolean }) {
   const [state, action, pending] = useActionState(saveBooking, undefined);
+  const [quick, quickAction, quickPending] = useActionState(quickAddFromMessage, undefined);
   const [f, setF] = useState<FormBooking>(initial);
   const [paste, setPaste] = useState("");
   const [pasteMsg, setPasteMsg] = useState("");
   const set = (k: keyof FormBooking) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setF((x) => ({ ...x, [k]: e.target.value }));
+
+  // When the message has no date, the server fills the form instead of saving.
+  useEffect(() => {
+    if (!quick?.fill) return;
+    setF((x) => ({ ...x, ...quick.fill, source: "whatsapp", status: "new" }));
+  }, [quick]);
 
   const fill = () => {
     const p = parseBookingMessage(paste);
@@ -64,14 +71,26 @@ export default function BookingForm({
       {!f.id && (
         <section className="adm-paste">
           <label className="field">
-            Paste a booking message (optional)
-            <textarea value={paste} onChange={(e) => setPaste(e.target.value)} rows={4}
-              placeholder={"Paste a WhatsApp or email booking from the website, e.g.\n• Service: Airport Transfer\n• Date: 2026-12-24 at 19:30 (7:30 PM) …"} />
+            Paste a WhatsApp chat or message
+            <textarea name="message" value={paste} onChange={(e) => setPaste(e.target.value)} rows={5}
+              placeholder={ai
+                ? "Paste the guest's WhatsApp messages, any language, e.g.\nHi! We need a ride from the airport to the Hilton on Dec 24, landing 3:15pm on JetBlue B6 1234, 4 people. Maria"
+                : "Paste a WhatsApp or email booking from the website, e.g.\n• Service: Airport Transfer\n• Date: 2026-12-24 at 19:30 (7:30 PM) …"} />
           </label>
           <div className="adm-row">
-            <button type="button" className="adm-btn" onClick={fill}>Fill in from message</button>
+            <button type="submit" className="adm-btn primary" formAction={quickAction} formNoValidate
+              disabled={quickPending || !paste.trim()}>
+              {quickPending ? "Reading the message…" : "Add booking from message"}
+            </button>
+            <button type="button" className="adm-btn" onClick={fill}>Fill in the form only</button>
             {pasteMsg && <span className="adm-hint">{pasteMsg}</span>}
           </div>
+          {quick?.error && <p className="adm-error-inline" role="alert">{quick.error}</p>}
+          <p className="adm-hint">
+            {ai
+              ? "Add booking from message: the AI reads the chat and adds the booking straight away (marked New), then opens it so you can check it."
+              : "Add booking from message reads messages sent with the website's WhatsApp button. To read any chat, add ANTHROPIC_API_KEY in Vercel (see Viator & Calendar)."}
+          </p>
         </section>
       )}
 

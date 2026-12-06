@@ -1,4 +1,5 @@
 import { listBookings, SOURCES } from "@/lib/db";
+import { aiConfigured } from "@/lib/ai-booking";
 import BookingForm from "../../BookingForm";
 import { arubaDate, requireAdmin, Shell } from "../../ui";
 
@@ -15,6 +16,7 @@ export default async function NewBookingPage({ searchParams }: { searchParams: P
       <BookingForm
         others={others}
         sources={SOURCES}
+        ai={aiConfigured}
         initial={{
           status: "confirmed", source: "manual", price: "", service: "Airport Transfer", vehicle: "Chevrolet Suburban", date, time: "",
           pickup: "", dropoff: "", pax: "", airline: "", flight: "", activities: "", name: "", email: "", phone: "", notes: "",

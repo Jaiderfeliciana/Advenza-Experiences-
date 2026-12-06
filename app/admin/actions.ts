@@ -101,3 +101,45 @@ export async function sendTestAlert(_: unknown): Promise<{ ok?: boolean; error?:
     return { error: "Couldn't send it just now. Try again in a minute." };
   }
 }
+
+export type QuickAddState = { error?: string; fill?: Record<string, string> } | undefined;
+
+/**
+ * Paste a WhatsApp chat, get a booking: Claude reads the message and the booking is added at once
+ * (marked New and WhatsApp, with what the message left out in the notes). Without a date it can't go
+ * on the calendar, so the form is filled in instead.
+ */
+export async function quickAddFromMessage(_: QuickAddState, form: FormData): Promise<QuickAddState> {
+  await guard();
+  const text = String(form.get("message") ?? "").trim().slice(0, 20000);
+  if (!text) return { error: "Paste the WhatsApp message first." };
+  const { extractBooking } = await import("@/lib/ai-booking");
+  const x = await extractBooking(text);
+  if (!x) return { error: "No booking found in that message. Fill the form in by hand." };
+
+  const fill = Object.fromEntries(Object.entries({ ...x, pax: x.pax ? String(x.pax) : "", missing: "", by: "" }).filter(([, v]) => v)) as Record<string, string>;
+  if (!x.date) return { error: "The message has no date, so the form below is filled in instead. Add the date, then save.", fill };
+
+  const notes = [
+    x.notes,
+    !x.time && "No pickup time in the message: it's set to 9:00 AM. Ask the guest and change it.",
+    x.missing.length ? `Not in the message: ${x.missing.join(", ")}.` : "",
+    `Added from a pasted WhatsApp message${x.by === "ai" ? " (read by AI: check the details)" : ""}.`,
+  ].filter(Boolean).join("\n");
+
+  let id: number;
+  try {
+    id = await addBooking({
+      status: "new", source: "whatsapp", price: null, service: x.service.slice(0, 80), vehicle: x.vehicle.slice(0, 60),
+      date: x.date, time: x.time || "09:00", pickup: x.pickup.slice(0, 200), dropoff: x.dropoff.slice(0, 200),
+      pax: Math.min(99, Math.max(1, x.pax || 1)), airline: x.airline.slice(0, 80), flight: x.flight.slice(0, 20).toUpperCase(),
+      activities: x.activities.slice(0, 1500), name: x.name.slice(0, 120), email: x.email.slice(0, 200),
+      phone: x.phone.slice(0, 40), notes: notes.slice(0, 2000),
+    });
+  } catch (e) {
+    console.error("Quick add failed", e);
+    return { error: "Couldn't save the booking. Try again in a moment.", fill };
+  }
+  revalidatePath("/admin");
+  redirect(`/admin?view=calendar&day=${x.date}&open=${id}`);
+}

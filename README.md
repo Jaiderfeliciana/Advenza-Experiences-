@@ -40,7 +40,8 @@ It also holds the planner's tools:
 
 - **Calendar** (the default view): a month grid with each day's rides; tap a day to see and add rides.
 - **Add and edit bookings** by hand (WhatsApp, phone, Viator…), with a price and where the booking came from.
-  Paste a WhatsApp booking message and **Fill in from message** fills the form.
+  Paste a WhatsApp booking message and **Fill in from message** fills the form. Bookings guests send with the
+  website's **Send on WhatsApp** button are saved automatically (marked WhatsApp).
 - Warnings when the same vehicle has another ride within 3 hours, or the group is bigger than the vehicle.
 - The month's booked total, and lists of upcoming, new, past and all bookings.
 

@@ -21,7 +21,7 @@ const niceTime = (t: string) => {
 
 export const notifyConfigured = () => Boolean(process.env.RESEND_API_KEY);
 
-export async function notifyOwner(id: number, b: NewBooking, adminUrl: string) {
+export async function notifyOwner(id: number, b: NewBooking, adminUrl: string, source = "website") {
   const key = process.env.RESEND_API_KEY;
   if (!key) return;
   const to = (process.env.NOTIFY_EMAIL || CONTACT.email).split(",").map((s) => s.trim()).filter(Boolean);
@@ -80,7 +80,7 @@ export async function notifyOwner(id: number, b: NewBooking, adminUrl: string) {
       from,
       to,
       reply_to: b.email,
-      subject: `New booking #${id}: ${b.service} · ${niceDate(b.date)} ${niceTime(b.time)} · ${b.name}`,
+      subject: `New booking #${id}${source === "whatsapp" ? " (sent on WhatsApp)" : ""}: ${b.service} · ${niceDate(b.date)} ${niceTime(b.time)} · ${b.name}`,
       text,
       html,
     }),

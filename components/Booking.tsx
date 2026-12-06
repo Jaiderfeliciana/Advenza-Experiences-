@@ -136,24 +136,34 @@ export default function Booking() {
   const waLink = `${CONTACT.whatsapp}?text=${encodeURIComponent(message)}`;
 
   // Saves the booking so it shows up in the admin panel.
+  const payload = (source: "website" | "whatsapp") => JSON.stringify({
+    service: st.service, vehicle: st.vehicle, date: st.date, time: to24h(st.time), pickup: st.pickup.trim(),
+    dropoff: st.drop.trim(), pax: Number(st.pax), airline: isAirport ? st.airline : "", flight: isAirport ? st.flight : "",
+    activities: showActs ? st.stops.join(", ") : "", name: st.name, email: st.email, phone: st.phone, notes, company, source,
+  });
   const submit = async () => {
+    // Already saved when the guest tapped "Send on WhatsApp" with these same details: don't save it twice.
+    if (waSaved.current && waSaved.current.message === message) {
+      const id = await waSaved.current.id;
+      if (id) { setSend({ state: "sent", id }); return; }
+    }
     setSend({ state: "sending" });
     try {
-      const res = await fetch("/api/bookings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          service: st.service, vehicle: st.vehicle, date: st.date, time: to24h(st.time), pickup: st.pickup.trim(),
-          dropoff: st.drop.trim(), pax: Number(st.pax), airline: isAirport ? st.airline : "", flight: isAirport ? st.flight : "",
-          activities: showActs ? st.stops.join(", ") : "", name: st.name, email: st.email, phone: st.phone, notes, company,
-        }),
-      });
+      const res = await fetch("/api/bookings", { method: "POST", headers: { "Content-Type": "application/json" }, body: payload("website") });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) throw new Error(data.error || "We couldn't send your booking just now. Please send it on WhatsApp.");
       setSend({ state: "sent", id: data.id });
     } catch (e) {
       setSend({ state: "error", error: e instanceof Error ? e.message : String(e) });
     }
+  };
+  // "Send on WhatsApp" opens the chat and, in the background, saves the booking in the booking system too.
+  const waSaved = useRef<{ message: string; id: Promise<number | undefined> } | null>(null);
+  const saveWhatsApp = () => {
+    if (waSaved.current?.message === message) return;
+    const id = fetch("/api/bookings", { method: "POST", headers: { "Content-Type": "application/json" }, body: payload("whatsapp"), keepalive: true })
+      .then((r) => r.json()).then((d) => (d.ok ? (d.id as number) : undefined)).catch(() => undefined);
+    waSaved.current = { message, id };
   };
 
   const onPax = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -373,7 +383,7 @@ export default function Booking() {
                       <button type="button" className="btn btn-red" style={{ marginTop: 18 }} disabled={send.state === "sending"} onClick={submit}>
                         <Mail />{send.state === "sending" ? "Sending…" : "Send booking request"}
                       </button>
-                      <a href={waLink} target="_blank" rel="noopener" className="btn btn-ghost" style={{ marginTop: 18, fontWeight: 700 }}>
+                      <a href={waLink} target="_blank" rel="noopener" className="btn btn-ghost" style={{ marginTop: 18, fontWeight: 700 }} onClick={saveWhatsApp}>
                         <WhatsAppSolid />Send on WhatsApp
                       </a>
                       {send.state === "error" && <p className="send-error" role="alert">{send.error}</p>}

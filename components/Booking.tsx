@@ -8,6 +8,7 @@ import {
 import Dots from "./Dots";
 import { PICK_VEHICLE_EVENT } from "./ReserveLink";
 import { Mail, WhatsAppSolid } from "./icons";
+import { trackBooking } from "@/lib/ads";
 
 const RED = "#E3262B";
 const OFF = "rgba(255,255,255,0.15)";
@@ -153,6 +154,7 @@ export default function Booking() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) throw new Error(data.error || "We couldn't send your booking just now. Please send it on WhatsApp.");
       setSend({ state: "sent", id: data.id });
+      trackBooking(data.id);
     } catch (e) {
       setSend({ state: "error", error: e instanceof Error ? e.message : String(e) });
     }
@@ -177,6 +179,7 @@ export default function Booking() {
     const number = CONTACT.whatsapp.replace(/\D/g, "");
     const web = `https://wa.me/${number}?text=${text}`;
     setSend(id ? { state: "sent", id } : { state: "idle" });
+    if (id) trackBooking(id);
     if (win) { win.location.href = web; return; }
     if (!phone) { window.location.href = web; return; }
     // Phones: open the WhatsApp app directly; if it doesn't open (not installed), use the web link.

@@ -73,6 +73,8 @@ It needs two settings in the Vercel project (**Settings → Environment Variable
 | `DATABASE_URL` | A Postgres database. In Vercel, **Storage → Create → Neon** adds it automatically. The bookings table is created on first use. |
 | `ADMIN_PASSWORD` | The admin password, at least 8 characters. Changing it signs everyone out. |
 | `ANTHROPIC_API_KEY` | Optional. Has Claude read pasted WhatsApp chats instead of the built-in rules. From [console.anthropic.com](https://console.anthropic.com) → API keys. |
+| `NEXT_PUBLIC_GOOGLE_ADS_ID` | Optional. The Google Ads tag ID (`AW-…`). Loads the Google tag on the site. |
+| `NEXT_PUBLIC_GOOGLE_ADS_CONVERSION_LABEL` | Optional. The label of the "Booking" conversion action: each booking (form or WhatsApp button) is reported to Google Ads (`lib/ads.ts`). |
 | `RESEND_API_KEY` | Optional. Turns on an email to the owner for every new booking, sent through [Resend](https://resend.com). |
 | `NOTIFY_EMAIL` | Optional. Who gets those emails (comma-separated). Defaults to the business email in `lib/site.ts`. |
 | `NOTIFY_FROM` | Optional. The sender. Defaults to Resend's test sender, which only delivers to the email the Resend account was created with; verify a domain in Resend to send to anyone, e.g. `Advenza Bookings <bookings@yourdomain.com>`. |

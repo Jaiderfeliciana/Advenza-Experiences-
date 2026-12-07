@@ -53,6 +53,8 @@ signed in as the business Gmail. Every 5 minutes it:
 
 - sends new Viator booking emails to `/api/sync/viator`, which adds, amends or cancels the booking (matched by its
   `BR-` reference; parser in `lib/viator.ts`). Viator bookings arrive as **New**, since Viator rarely gives a pickup time;
+- sends emails from the booking senders in `lib/site.ts` (`BOOKING_EMAIL_SENDERS`) to `/api/sync/email`, which adds each
+  one as a **New** booking (source Email), read like a pasted WhatsApp chat;
 - reads `/api/sync/calendar` and keeps a Google Calendar called **Advenza Bookings** in step with the panel.
 
 The script also adds a pop-up for each new guest booking and 30 minutes before every ride.

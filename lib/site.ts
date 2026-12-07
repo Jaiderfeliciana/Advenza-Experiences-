@@ -110,4 +110,7 @@ export const TIMES: { value: string; label: string }[] = (() => {
 })();
 
 /** The owner's booking planner (a private page on claude.ai; only people it is shared with can open it). */
+/** Emails from these addresses are booking requests: the Google script adds each one to the admin panel. */
+export const BOOKING_EMAIL_SENDERS = ["natovdbiezen@gmail.com"];
+
 export const PLANNER_URL = "https://claude.ai/artifact/WzduFtQcgaXDHtu7Ru8tv8";

@@ -7,6 +7,7 @@ import {
 } from "./db";
 import { pushNewBooking } from "./push";
 import { parseViatorEmail } from "./viator";
+import { extractBooking } from "./ai-booking";
 
 /** Today in Aruba (UTC-4, no daylight saving), as YYYY-MM-DD. */
 const arubaDay = (offsetDays = 0) =>
@@ -69,6 +70,40 @@ export async function importViatorEmail(subject: string, body: string, origin = 
   return id ? { result: "added", id, ref: v.ref } : { result: "exists", ref: v.ref };
 }
 
+/**
+ * Adds a booking from an email sent by one of BOOKING_EMAIL_SENDERS (free text or the website's format).
+ * Safe to send the same email twice: it's matched by its Gmail message id.
+ */
+export async function importBookingEmail(id: string, from: string, subject: string, body: string, origin = ""): Promise<ImportResult> {
+  const ref = `mail:${id}`;
+  const existing = await getBookingByRef(ref);
+  if (existing) return { result: "exists", id: existing.id, ref };
+  const text = `${subject}\n${body}`.replace(/\n>.*$/gm, "").replace(/\nOn .{10,120} wrote:[\s\S]*$/, "").slice(0, 20000);
+  const x = await extractBooking(text);
+  if (!x) return { result: "ignored", ref };
+  const date = x.date || arubaDay();
+  const notes = [
+    !x.date && "⚠ The email gives no date: it's set to today. Change it.",
+    !x.time && "No pickup time in the email: it's set to 9:00 AM. Change it.",
+    x.missing.length ? `Not in the email: ${x.missing.join(", ")}.` : "",
+    x.notes,
+    `From an email by ${from}: "${subject}". Check the details.`,
+    `\nEmail:\n${text}`,
+  ].filter(Boolean).join("\n").slice(0, 2000);
+  const pax = Math.min(99, Math.max(1, x.pax || 1));
+  const newId = await addImported({
+    status: "new", source: "email", price: null, service: x.service.slice(0, 80), vehicle: x.vehicle.slice(0, 60), date,
+    time: x.time || "09:00", pickup: x.pickup.slice(0, 200), dropoff: x.dropoff.slice(0, 200), pax,
+    airline: x.airline.slice(0, 80), flight: x.flight.slice(0, 20).toUpperCase(), activities: x.activities.slice(0, 1500),
+    name: x.name.slice(0, 120), email: (x.email || "").slice(0, 200), phone: x.phone.slice(0, 40), notes,
+  }, ref);
+  if (newId) {
+    await pushNewBooking(newId, { service: x.service, date, time: x.time || "09:00", name: x.name, pax, pickup: x.pickup }, "email", `${origin}/admin`)
+      .catch((e) => console.error("Phone alert failed", e));
+  }
+  return newId ? { result: "added", id: newId, ref } : { result: "exists", ref };
+}
+
 const toInput = (b: Booking): BookingInput => ({
   status: b.status, source: b.source, price: b.price, service: b.service, vehicle: b.vehicle, date: b.date, time: b.time,
   pickup: b.pickup, dropoff: b.dropoff, pax: b.pax, airline: b.airline, flight: b.flight, activities: b.activities,
@@ -105,7 +140,7 @@ export async function calendarEvents(origin: string): Promise<{ from: string; ev
       color: b.status === "new" ? "5" : b.status === "completed" ? "8" : "",
       remind: b.status === "completed" ? 0 : 30, // pop-up on the phone this many minutes before the ride (0 = none)
     };
-    const alert = b.status === "new" && ["website", "whatsapp", "viator"].includes(b.source)
+    const alert = b.status === "new" && ["website", "whatsapp", "viator", "email"].includes(b.source)
       && Date.now() - new Date(b.created_at).getTime() < 2 * 86400000;
     return { ...e, sig: createHash("sha1").update(JSON.stringify(e)).digest("hex").slice(0, 16), alert };
   });

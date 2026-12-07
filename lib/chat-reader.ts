@@ -178,7 +178,7 @@ function findPlace(t: string): string {
 }
 
 function findName(t: string, senders: string[]): string {
-  const intro = /\b(?:my name is|name is|name:|this is|me llamo|mi nombre es|soy|ik ben|mijn naam is|mi nomber ta)\s+/i.exec(t);
+  const intro = /\b(?:my name is|name is|name:|guest:|guest name:|client:|customer:|nombre:|naam:|this is|me llamo|mi nombre es|soy|ik ben|mijn naam is|mi nomber ta)\s+/i.exec(t);
   const m = intro && t.slice(intro.index + intro[0].length).match(/^([A-ZÀ-Ý][\p{L}'-]+(?:\s+[A-ZÀ-Ý][\p{L}'-]+){0,2})/u);
   if (m) return m[1].trim();
   const guest = senders.find((s) => !/advenza|^you$|^tú$|^jij$/i.test(s) && !/^\+?[\d\s()-]+$/.test(s));

@@ -28,13 +28,14 @@ export type Booking = {
   ref: string | null; // outside reference, e.g. the Viator booking number BR-123456789
 };
 
-export type BookingSource = "website" | "manual" | "whatsapp" | "phone" | "viator" | "other";
+export type BookingSource = "website" | "manual" | "whatsapp" | "phone" | "viator" | "email" | "other";
 export const SOURCES: { key: BookingSource; label: string }[] = [
   { key: "website", label: "Website" },
   { key: "manual", label: "Added in panel" },
   { key: "whatsapp", label: "WhatsApp" },
   { key: "phone", label: "Phone" },
   { key: "viator", label: "Viator" },
+  { key: "email", label: "Email" },
   { key: "other", label: "Other" },
 ];
 
@@ -209,5 +210,5 @@ export async function getSettings(): Promise<Record<string, { v: string; at: Dat
 export async function listUnanswered(maxMinutes: number): Promise<Booking[]> {
   const db = await ready();
   return db<Booking[]>`SELECT ${COLS(db)} FROM bookings
-    WHERE status = 'new' AND source IN ('website', 'whatsapp', 'viator') AND created_at > now() - make_interval(mins => ${maxMinutes})`;
+    WHERE status = 'new' AND source IN ('website', 'whatsapp', 'viator', 'email') AND created_at > now() - make_interval(mins => ${maxMinutes})`;
 }

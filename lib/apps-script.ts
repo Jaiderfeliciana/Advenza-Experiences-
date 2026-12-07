@@ -2,16 +2,19 @@
 // Every 5 minutes it sends new Viator emails to the website and copies the bookings into a Google Calendar.
 
 /** Bump when the script changes, so the connect page can ask the owner to paste the new one. */
-export const SCRIPT_VERSION = "3";
+import { BOOKING_EMAIL_SENDERS } from "./site";
+
+export const SCRIPT_VERSION = "4";
 
 export function appsScript(site: string, token: string) {
-  return `// Advenza Experience: Viator emails → admin panel, bookings → Google Calendar, a phone alert for each new booking\n// and a pop-up 30 minutes before each ride.\n// Version ${SCRIPT_VERSION}
+  return `// Advenza Experience: Viator and booking emails → admin panel, bookings → Google Calendar, a phone alert for each new booking\n// and a pop-up 30 minutes before each ride.\n// Version ${SCRIPT_VERSION}
 // Made by the admin panel at ${site}/admin/connect. Run "setup" once; it then runs by itself every 5 minutes.
 
 const SITE = ${JSON.stringify(site)};
 const KEY = ${JSON.stringify(token)};
 const CALENDAR_NAME = 'Advenza Bookings';
 const LABEL = 'advenza-imported';
+const BOOKING_SENDERS = ${JSON.stringify(BOOKING_EMAIL_SENDERS)}; // their emails become bookings
 
 function setup() {
   ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
@@ -22,6 +25,7 @@ function setup() {
 
 function sync() {
   importViator();
+  importBookingEmails();
   syncCalendar();
 }
 
@@ -51,6 +55,31 @@ function importViator() {
     });
     if (ok) thread.addLabel(label);
   });
+}
+
+// Booking emails from BOOKING_SENDERS → admin panel. Each message is sent once (by its id), then the thread is labelled.
+function importBookingEmails() {
+  if (!BOOKING_SENDERS.length) return;
+  const label = GmailApp.getUserLabelByName(LABEL) || GmailApp.createLabel(LABEL);
+  const props = PropertiesService.getScriptProperties();
+  const done = JSON.parse(props.getProperty('mailDone') || '[]');
+  const q = '(' + BOOKING_SENDERS.map(function (s) { return 'from:' + s; }).join(' OR ') + ') newer_than:7d'; // replies in an old thread count too: "done" keeps each message to once
+  GmailApp.search(q, 0, 50).reverse().slice(0, 30).forEach(function (thread) {
+    let ok = true;
+    thread.getMessages().forEach(function (m) {
+      const from = m.getFrom().toLowerCase();
+      if (done.indexOf(m.getId()) >= 0 || !BOOKING_SENDERS.some(function (s) { return from.indexOf(s) >= 0; })) return;
+      const r = call('/api/sync/email', {
+        method: 'post', contentType: 'application/json',
+        payload: JSON.stringify({ id: m.getId(), from: m.getFrom(), subject: m.getSubject(), body: m.getPlainBody() || m.getBody() }),
+      });
+      if (r.code >= 300) { ok = false; console.log('Email: ' + m.getSubject() + ' failed: ' + r.text); return; }
+      done.push(m.getId());
+      console.log('Email: ' + m.getSubject() + ' → ' + r.data.result);
+    });
+    if (ok) thread.addLabel(label);
+  });
+  props.setProperty('mailDone', JSON.stringify(done.slice(-500)));
 }
 
 // Admin panel bookings → the "Advenza Bookings" calendar. Only touches events this script made.

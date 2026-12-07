@@ -21,7 +21,7 @@ async function send(title: string, message: string, click?: string, actions?: Ac
   if (!res.ok) throw new Error(`ntfy answered ${res.status}: ${(await res.text()).slice(0, 200)}`);
 }
 
-const SOURCE: Record<string, string> = { website: "website", whatsapp: "WhatsApp", viator: "Viator" };
+const SOURCE: Record<string, string> = { website: "website", whatsapp: "WhatsApp", viator: "Viator", email: "email" };
 
 export function pushNewBooking(id: number, b: PushBooking, source: string, adminUrl: string, again = false) {
   const when = `${niceDate(b.date, { weekday: "short", day: "numeric", month: "short" })} ${niceTime(b.time)}`;

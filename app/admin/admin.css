@@ -250,3 +250,28 @@
 
 .adm-credit { padding: 24px var(--pad-x) 32px; text-align: center; font-size: 12px; letter-spacing: 1px; color: #8f8f8f; border-top: 1px solid rgba(255,255,255,.08); }
 .adm-credit a { color: #d6d6d6; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- Opening animation ---------- */
+.adm-intro-layer { display: none; position: fixed; inset: 0; z-index: 1000; pointer-events: none;
+  background: radial-gradient(ellipse 70% 60% at 50% 48%, #3a0a0d 0%, #120203 45%, #000 75%);
+  --r: 0px; --x: 50%; --y: 50%;
+  -webkit-mask: radial-gradient(circle at var(--x) var(--y), transparent var(--r), #000 calc(var(--r) + 1px));
+          mask: radial-gradient(circle at var(--x) var(--y), transparent var(--r), #000 calc(var(--r) + 1px)); }
+html.adm-intro .adm-intro-layer { display: block; pointer-events: auto; }
+html.adm-intro body { overflow: hidden; }
+.adm-intro-logo { position: absolute; left: 0; top: 0; opacity: 0; transform-origin: 50% 50%; will-change: transform, opacity; mix-blend-mode: screen; }
+.adm-intro-mid { position: absolute; left: 50%; top: calc(50% + 92px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.adm-intro-line { display: block; width: 0; height: 2px; background: var(--red); box-shadow: 0 0 14px var(--red), 0 0 34px rgba(227,38,43,.6); }
+.adm-intro-word { opacity: 0; font-size: 11px; font-weight: 600; letter-spacing: 6px; text-transform: uppercase; color: #d6d6d6; white-space: nowrap; }
+.adm-intro-ring { position: absolute; left: calc(var(--x) - var(--r)); top: calc(var(--y) - var(--r)); width: calc(var(--r) * 2); height: calc(var(--r) * 2);
+  border-radius: 50%; border: 2px solid var(--red); box-shadow: 0 0 24px var(--red), inset 0 0 24px rgba(227,38,43,.5); opacity: 0; }
+
+/* Cards rise in one after another */
+@keyframes admUp { from { opacity: 0; transform: translateY(18px) scale(.985); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+.adm-enter :is(.adm-stat, .adm-rev-item, .rv-kpis > div, .sh-kpis > div, .sh-rate, .adm-quickpaste, .adm-toolbar, .rv-card, .adm-cal, .adm-dayview, .adm-day, .adm-card, .sh-wrap, .adm-note) {
+  animation: admUp .7s cubic-bezier(.2,.7,.1,1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+.adm-enter .rv-bar { animation: admGrow .9s cubic-bezier(.2,.7,.1,1) both; animation-delay: .35s; transform-origin: bottom; }
+.adm-enter .rv-track span { animation: admGrowX .9s cubic-bezier(.2,.7,.1,1) both; animation-delay: .45s; transform-origin: left; }
+@keyframes admGrow { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes admGrowX { from { transform: scaleX(0); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .adm-intro-layer { display: none !important; } .adm-enter * { animation: none !important; } }

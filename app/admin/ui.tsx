@@ -7,6 +7,7 @@ import { niceDate, niceTime, shortVehicle } from "@/lib/booking-text";
 import { dbConfigured, SOURCES, type Booking, type BookingStatus } from "@/lib/db";
 import { CREATED_BY, PLANNER_URL } from "@/lib/site";
 import { changeStatus, logout, removeBooking } from "./actions";
+import AdminIntro from "./AdminIntro";
 import { ConfirmButton } from "./ClientBits";
 
 export const STATUS_LABEL: Record<BookingStatus, string> = { new: "New", confirmed: "Confirmed", completed: "Completed", cancelled: "Cancelled" };
@@ -32,6 +33,17 @@ export async function requireAdmin() {
 export function Shell({ children, signedIn }: { children: React.ReactNode; signedIn?: boolean }) {
   return (
     <>
+      {signedIn && (
+        <>
+          {/* Hide the panel before the first paint when the opening is about to play (full page loads). */}
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `try{if(!sessionStorage.getItem("advenzaIntro")&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("adm-intro")}catch(e){}`,
+            }}
+          />
+          <AdminIntro />
+        </>
+      )}
       <header className="adm-top">
         <Link href="/admin" className="adm-brand">
           <span className="logo"><Image src={logo} alt="Advenza" width={132} height={132} /></span>

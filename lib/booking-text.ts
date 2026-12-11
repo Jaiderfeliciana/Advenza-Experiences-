@@ -88,9 +88,3 @@ export function parseBookingMessage(txt: string): ParsedBooking {
 /** A partner's full name from first and last name. */
 export const fullName = (p: { name: string; last_name: string }) => [p.name, p.last_name].map((x) => x.trim()).filter(Boolean).join(" ");
 
-
-/** "Maria Elena Croes" -> first "Maria Elena", last "Croes". */
-export const splitName = (full: string) => {
-  const parts = full.trim().split(/\s+/).filter(Boolean);
-  return parts.length > 1 ? { name: parts.slice(0, -1).join(" "), last_name: parts[parts.length - 1] } : { name: parts[0] || "", last_name: "" };
-};

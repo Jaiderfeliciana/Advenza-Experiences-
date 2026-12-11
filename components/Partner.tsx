@@ -74,19 +74,20 @@ function CompanyPicker({ value, onChange }: { value: string; onChange: (v: strin
 type Send = { state: "idle" | "sending" | "sent" | "error"; error?: string };
 
 export default function Partner() {
-  const [f, setF] = useState({ name: "", company: "", phone: "", email: "" });
+  const [f, setF] = useState({ name: "", last_name: "", company: "", phone: "", email: "" });
   const [website, setWebsite] = useState(""); // spam trap, stays empty for people
   const [send, setSend] = useState<Send>({ state: "idle" });
   const bind = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
 
   const need = [
-    !f.name.trim() && "full name",
+    !f.name.trim() && "first name",
+    !f.last_name.trim() && "last name",
     !f.company.trim() && "company name",
     f.phone.replace(/\D/g, "").length < 7 && "phone number",
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim()) && "a valid email",
   ].filter(Boolean) as string[];
 
-  const waText = `Hi Advenza! I'd like to become a partner.\n• Name: ${f.name}\n• Company: ${f.company}\n• Phone: ${f.phone}\n• Email: ${f.email}`;
+  const waText = `Hi Advenza! I'd like to become a partner.\n• Name: ${f.name} ${f.last_name}\n• Company: ${f.company}\n• Phone: ${f.phone}\n• Email: ${f.email}`;
 
   async function submit() {
     setSend({ state: "sending" });
@@ -134,7 +135,8 @@ export default function Partner() {
             <div className="stack">
               <div className="form-step">Your details</div>
               <div className="fields">
-                <label className="field">Full name<input type="text" autoComplete="name" placeholder="Full name" value={f.name} onChange={bind("name")} /></label>
+                <label className="field">First name<input type="text" autoComplete="given-name" placeholder="First name" value={f.name} onChange={bind("name")} /></label>
+                <label className="field">Last name<input type="text" autoComplete="family-name" placeholder="Last name" value={f.last_name} onChange={bind("last_name")} /></label>
                 <div className="field"><span id="partner-company">Company name</span><CompanyPicker value={f.company} onChange={(company) => setF((x) => ({ ...x, company }))} /></div>
                 <label className="field">Phone / WhatsApp number<input type="tel" autoComplete="tel" placeholder="+297 …" value={f.phone} onChange={bind("phone")} /></label>
                 <label className="field">Email<input type="email" autoComplete="email" placeholder="you@example.com" value={f.email} onChange={bind("email")} /></label>

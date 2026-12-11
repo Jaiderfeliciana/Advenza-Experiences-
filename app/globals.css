@@ -159,6 +159,7 @@ img { display: block; }
 .partner .h2 { font-size: clamp(48px, 5.6vw, 84px); }
 .partner .form { align-self: flex-start; }
 .partner .field { justify-content: flex-end; }
+.partner .form-foot-right .btn { box-sizing: border-box; }
 
 .picker { position: relative; display: flex; flex-direction: column; }
 .picker input { padding-right: 44px; }

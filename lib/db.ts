@@ -1,6 +1,5 @@
 import "server-only";
 import postgres from "postgres";
-import { splitName } from "./booking-text";
 export { fullName } from "./booking-text";
 
 export type BookingStatus = "new" | "confirmed" | "completed" | "cancelled";
@@ -307,11 +306,10 @@ export async function listUnanswered(maxMinutes: number): Promise<Booking[]> {
 export type Partner = { id: number; created_at: Date; name: string; last_name: string; company: string; phone: string; email: string; rate: number | null };
 
 /** Sign-ups from the "Become a partner" form on the home page. */
-export async function createPartner(p: { fullName: string; company: string; phone: string; email: string }): Promise<number> {
+export async function createPartner(p: { name: string; last_name: string; company: string; phone: string; email: string }): Promise<number> {
   const db = await ready();
-  const n = splitName(p.fullName);
   const [r] = await db<{ id: number }[]>`INSERT INTO partners (name, last_name, company, phone, email)
-    VALUES (${n.name}, ${n.last_name}, ${p.company}, ${p.phone}, ${p.email}) RETURNING id`;
+    VALUES (${p.name}, ${p.last_name}, ${p.company}, ${p.phone}, ${p.email}) RETURNING id`;
   return r.id;
 }
 

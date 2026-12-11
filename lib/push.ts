@@ -39,7 +39,7 @@ export function pushNewBooking(id: number, b: PushBooking, source: string, admin
   );
 }
 
-export const pushPartner = (id: number, p: { name: string; company: string; phone: string; email: string }, adminUrl: string) =>
-  send(`New partner request #${id}`, `${p.company} · ${p.name}\n${p.phone} · ${p.email}`, `${adminUrl}/partners`);
+export const pushPartner = (id: number, p: { name: string; last_name: string; company: string; phone: string; email: string }, adminUrl: string) =>
+  send(`New partner request #${id}`, `${p.company} · ${p.name} ${p.last_name}\n${p.phone} · ${p.email}`, `${adminUrl}/partners`);
 
 export const pushTest = () => send("Advenza: test alert", "This is how new bookings will sound. 🔔");

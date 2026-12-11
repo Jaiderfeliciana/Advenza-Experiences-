@@ -11,7 +11,7 @@
 .adm-card code { background: #1c1c1c; padding: 2px 6px; color: #fff; }
 .adm-login { display: flex; flex-direction: column; gap: 18px; margin-top: 18px; }
 .adm-error { margin: 0; color: #ff8a8e; font-size: 14px; }
-.adm-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.adm-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .adm-stat:hover { color: #fff; border-color: rgba(255,255,255,.4); }
 .adm-stat { background: #0b0b0b; border: 1px solid rgba(255,255,255,.12); padding: 18px 20px; display: flex; flex-direction: column; gap: 6px; }
 .adm-stat b { font-size: 34px; font-weight: 900; letter-spacing: -1px; }
@@ -49,7 +49,8 @@
 .adm-btn.primary { background: var(--red); border-color: var(--red); }
 .adm-btn.danger { color: #ff8a8e; border-color: rgba(255,138,142,.5); background: transparent; }
 @media (max-width: 560px) {
-  .adm-stats { grid-template-columns: 1fr 1fr; }
+  .adm-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .adm-stat span { letter-spacing: 1px; }
   .adm-booking summary { flex-direction: column; gap: 6px; }
   .adm-brand > span:last-child { display: none; }
 }

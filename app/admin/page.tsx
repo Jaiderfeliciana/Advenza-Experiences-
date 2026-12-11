@@ -132,12 +132,10 @@ export default async function AdminPage({
 
   const in7 = arubaDate(7);
   const live = all.filter((b) => b.status !== "cancelled");
-  const monthTotal = live.filter((b) => b.date.startsWith(month)).reduce((t, b) => t + (b.price || 0), 0);
   const stats = [
     { label: "New requests", value: String(all.filter((b) => b.status === "new").length), href: "/admin?view=new" },
     { label: "Rides today", value: String(live.filter((b) => b.date === today).length), href: `/admin?view=calendar&day=${today}` },
     { label: "Next 7 days", value: String(live.filter((b) => b.date >= today && b.date < in7).length), href: "/admin?view=upcoming" },
-    { label: `Booked in ${MONTHS[Number(month.slice(5)) - 1]}`, value: money(monthTotal), href: `/admin?view=calendar&month=${month}&day=${day}` },
   ];
 
   const list = (() => {

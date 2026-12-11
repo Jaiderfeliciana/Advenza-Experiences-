@@ -44,7 +44,7 @@ export default function Footer() {
           <span>Premium Transport Experience</span>
           {CREATED_BY.name && (
             <span className="credit">
-              Created by{" "}
+              Made &amp; powered by{" "}
               {CREATED_BY.url ? <a href={CREATED_BY.url} target="_blank" rel="noopener">{CREATED_BY.name}</a> : CREATED_BY.name}
             </span>
           )}

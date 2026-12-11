@@ -116,7 +116,7 @@ export const TIMES: { value: string; label: string }[] = (() => {
 
 /** The owner's booking planner (a private page on claude.ai; only people it is shared with can open it). */
 /** Emails from these addresses are booking requests: the Google script adds each one to the admin panel. */
-/** "Created by" tag at the bottom of the website and the admin panel. Hidden while the name is empty. */
+/** "Made & powered by" tag at the bottom of the website and the admin panel. Hidden while the name is empty. */
 export const CREATED_BY = { name: "Jaider Feliciana", url: "https://www.jaiderfeliciana.com" };
 
 export const BOOKING_EMAIL_SENDERS = ["natovdbiezen@gmail.com"];

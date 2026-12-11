@@ -50,7 +50,7 @@ export function Shell({ children, signedIn }: { children: React.ReactNode; signe
       <main className="adm-main">{children}</main>
       {CREATED_BY.name && (
         <footer className="adm-credit">
-          Created by{" "}
+          Made &amp; powered by{" "}
           {CREATED_BY.url ? <a href={CREATED_BY.url} target="_blank" rel="noopener">{CREATED_BY.name}</a> : CREATED_BY.name}
         </footer>
       )}

@@ -111,6 +111,20 @@ function sql() {
       phone      TEXT NOT NULL,
       email      TEXT NOT NULL
     )`)
+    .then(() => db`ALTER TABLE partners ADD COLUMN IF NOT EXISTS rate NUMERIC(5,2)`)
+    .then(() => db`CREATE TABLE IF NOT EXISTS commissions (
+      id           SERIAL PRIMARY KEY,
+      created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+      booking_date TEXT NOT NULL DEFAULT '',
+      client       TEXT NOT NULL DEFAULT '',
+      partner_id   INTEGER REFERENCES partners(id) ON DELETE SET NULL,
+      via          TEXT NOT NULL DEFAULT '',
+      service      TEXT NOT NULL DEFAULT '',
+      amount       NUMERIC(10,2),
+      viator_fee   NUMERIC(10,2),
+      paid         BOOLEAN NOT NULL DEFAULT false,
+      paid_date    TEXT NOT NULL DEFAULT ''
+    )`)
     .catch((e) => {
     globalThis.__advenzaReady = undefined;
     throw e;
@@ -221,10 +235,10 @@ export async function listUnanswered(maxMinutes: number): Promise<Booking[]> {
     WHERE status = 'new' AND source IN ('website', 'whatsapp', 'viator', 'email') AND created_at > now() - make_interval(mins => ${maxMinutes})`;
 }
 
-export type Partner = { id: number; created_at: Date; name: string; company: string; phone: string; email: string };
+export type Partner = { id: number; created_at: Date; name: string; company: string; phone: string; email: string; rate: number | null };
 
 /** Sign-ups from the "Become a partner" form on the home page. */
-export async function createPartner(p: Omit<Partner, "id" | "created_at">): Promise<number> {
+export async function createPartner(p: Omit<Partner, "id" | "created_at" | "rate">): Promise<number> {
   const db = await ready();
   const [r] = await db<{ id: number }[]>`INSERT INTO partners (name, company, phone, email)
     VALUES (${p.name}, ${p.company}, ${p.phone}, ${p.email}) RETURNING id`;
@@ -233,10 +247,62 @@ export async function createPartner(p: Omit<Partner, "id" | "created_at">): Prom
 
 export async function listPartners(): Promise<Partner[]> {
   const db = await ready();
-  return db<Partner[]>`SELECT id, created_at, name, company, phone, email FROM partners ORDER BY created_at DESC LIMIT 200`;
+  return db<Partner[]>`SELECT id, created_at, name, company, phone, email, rate::float8 AS rate FROM partners ORDER BY id`;
 }
 
 export async function deletePartner(id: number) {
   const db = await ready();
   await db`DELETE FROM partners WHERE id = ${id}`;
+}
+
+export async function addPartner(): Promise<Partner> {
+  const db = await ready();
+  const [r] = await db<Partner[]>`INSERT INTO partners (name, company, phone, email) VALUES ('', '', '', '')
+    RETURNING id, created_at, name, company, phone, email, rate::float8 AS rate`;
+  return r;
+}
+
+export async function updatePartner(p: Omit<Partner, "created_at">) {
+  const db = await ready();
+  await db`UPDATE partners SET name = ${p.name}, company = ${p.company}, phone = ${p.phone}, email = ${p.email}, rate = ${p.rate} WHERE id = ${p.id}`;
+}
+
+/** One row of the commission sheet: a client a partner sent. */
+export type Commission = {
+  id: number;
+  booking_date: string;
+  client: string;
+  partner_id: number | null;
+  via: string;
+  service: string;
+  amount: number | null;
+  viator_fee: number | null;
+  paid: boolean;
+  paid_date: string;
+};
+
+const CCOLS = (db: postgres.Sql) => db`id, booking_date, client, partner_id, via, service,
+  amount::float8 AS amount, viator_fee::float8 AS viator_fee, paid, paid_date`;
+
+export async function listCommissions(): Promise<Commission[]> {
+  const db = await ready();
+  return db<Commission[]>`SELECT ${CCOLS(db)} FROM commissions ORDER BY id`;
+}
+
+export async function addCommission(): Promise<Commission> {
+  const db = await ready();
+  const [r] = await db<Commission[]>`INSERT INTO commissions DEFAULT VALUES RETURNING ${CCOLS(db)}`;
+  return r;
+}
+
+export async function updateCommission(c: Commission) {
+  const db = await ready();
+  await db`UPDATE commissions SET booking_date = ${c.booking_date}, client = ${c.client}, partner_id = ${c.partner_id},
+    via = ${c.via}, service = ${c.service}, amount = ${c.amount}, viator_fee = ${c.viator_fee},
+    paid = ${c.paid}, paid_date = ${c.paid_date} WHERE id = ${c.id}`;
+}
+
+export async function deleteCommission(id: number) {
+  const db = await ready();
+  await db`DELETE FROM commissions WHERE id = ${id}`;
 }

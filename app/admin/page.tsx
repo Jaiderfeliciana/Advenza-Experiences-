@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { adminConfigured, isSignedIn } from "@/lib/auth";
 import { niceDate, niceTime, shortVehicle } from "@/lib/booking-text";
-import { dbConfigured, listBookings, listPartners, type Booking, type Partner } from "@/lib/db";
+import { dbConfigured, listBookings, type Booking } from "@/lib/db";
 import { notifyConfigured } from "@/lib/notify";
-import { quickAddFromMessage, removePartner } from "./actions";
+import { quickAddFromMessage } from "./actions";
 import { AutoRefresh, QuickPaste } from "./ClientBits";
 import LoginForm from "./LoginForm";
 import { arubaDate, BookingCard, money, Shell } from "./ui";
@@ -123,10 +123,8 @@ export default async function AdminPage({
 
   let all: Booking[] = [];
   let loadError = "";
-  let partners: Partner[] = [];
   try {
     all = await listBookings();
-    partners = await listPartners().catch(() => []);
   } catch (e) {
     console.error("Loading bookings failed", e);
     loadError = "Couldn't load bookings from the database. Try again in a moment.";
@@ -200,27 +198,6 @@ export default async function AdminPage({
         </>
       )}
 
-      {partners.length > 0 && (
-        <section id="partners" className="adm-day">
-          <h2>Partner requests ({partners.length})</h2>
-          {partners.map((p) => (
-            <div key={p.id} className="adm-card adm-partner">
-              <div>
-                <b>{p.company}</b> · {p.name}
-                <br />
-                <a href={`https://wa.me/${p.phone.replace(/\D/g, "")}`} target="_blank" rel="noopener">{p.phone}</a> ·{" "}
-                <a href={`mailto:${p.email}`}>{p.email}</a>
-                <br />
-                <small>{new Intl.DateTimeFormat("en-US", { timeZone: "America/Aruba", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(p.created_at))}</small>
-              </div>
-              <form action={removePartner}>
-                <input type="hidden" name="id" value={p.id} />
-                <button className="adm-btn">Remove</button>
-              </form>
-            </div>
-          ))}
-        </section>
-      )}
     </Shell>
   );
 }

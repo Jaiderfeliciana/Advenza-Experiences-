@@ -246,6 +246,12 @@ export async function updateBooking(id: number, b: BookingInput) {
   else await syncCommission(id);
 }
 
+export async function setBookingPrice(id: number, price: number) {
+  const db = await ready();
+  await db`UPDATE bookings SET price = ${price}, updated_at = now() WHERE id = ${id}`;
+  await syncCommission(id);
+}
+
 export async function setStatus(id: number, status: BookingStatus) {
   const db = await ready();
   await db`UPDATE bookings SET status = ${status}, updated_at = now() WHERE id = ${id}`;

@@ -88,3 +88,29 @@ export function parseBookingMessage(txt: string): ParsedBooking {
 /** A partner's full name from first and last name. */
 export const fullName = (p: { name: string; last_name: string }) => [p.name, p.last_name].map((x) => x.trim()).filter(Boolean).join(" ");
 
+
+/**
+ * A suggested price from the rates on the website (one way / 3 hours), or null when there is no clear price
+ * (e.g. Premium Transportation). Only a suggestion: the owner checks it before saving.
+ */
+export const suggestPrice = (service: string, vehicle: string, pax: number): number | null => {
+  const v = vehicle.toLowerCase();
+  const suv = v.includes("suburban"), van = v.includes("transit"), bus = v.includes("county");
+  switch (service) {
+    case "Airport Transfer":
+      if (suv) return 70;
+      if (van) return 69 + Math.max(0, pax - 6) * 10;
+      return null;
+    case "VIP Transfer":
+      return suv ? 130 : null;
+    case "Island Tour":
+      return bus && pax > 0 ? 25 * pax : null;
+    case "Private Tour":
+    case "Private Night Tour":
+      return bus ? 390 : null;
+    case "Bar Hopping":
+      return van || bus ? 275 : null;
+    default:
+      return null;
+  }
+};

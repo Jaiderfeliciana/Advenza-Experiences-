@@ -231,3 +231,19 @@
 .adm-rev-item small.down { color: #ffb3b5; }
 .adm-rev p { margin: 0; font-size: 12px; color: #b48a8c; }
 @media (max-width: 760px) { .adm-rev-grid { grid-template-columns: 1fr 1fr; } .adm-rev-item b { font-size: 22px; } }
+
+/* Bookings without a price */
+.rv-missing { border-color: rgba(245,176,65,.5); background: #15110a; }
+.rv-missing-head { justify-content: space-between; }
+.rv-missing-head h2 { color: #f5d9a8; }
+.rv-missing-wrap { overflow-x: auto; max-height: 520px; overflow-y: auto; }
+.rv-missing-table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 13px; }
+.rv-missing-table th { position: sticky; top: 0; background: #1e1a12; text-align: left; padding: 8px 10px; font-size: 12px; }
+.rv-missing-table td { padding: 6px 10px; border-bottom: 1px solid rgba(255,255,255,.07); white-space: nowrap; }
+.rv-missing-table td a { color: #fff; text-decoration: underline; }
+.rv-price { display: flex; align-items: center; gap: 6px; }
+.rv-price input { width: 90px; padding: 8px 10px; background: #0d0d0d; border: 1px solid rgba(255,255,255,.25); color: #fff; font: inherit; }
+.rv-price input:focus { outline: none; border-color: #3b82f6; }
+.rv-suggest { background: none; border: 1px dashed rgba(245,176,65,.6); color: #f5d9a8; padding: 6px 8px; font-size: 12px; cursor: pointer; }
+.rv-saved { font-size: 13px; color: #9de3b4; }
+.adm-btn:disabled { opacity: .5; cursor: default; }

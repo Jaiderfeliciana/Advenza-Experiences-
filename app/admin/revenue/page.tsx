@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { getSettings, listBookings, listCommissions, listPartners, SOURCES, type Booking } from "@/lib/db";
+import { suggestPrice } from "@/lib/booking-text";
 import { arubaDate, requireAdmin, Shell } from "../ui";
+import MissingPrices from "./MissingPrices";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Revenue" };
@@ -56,7 +58,7 @@ export default async function RevenuePage({ searchParams }: { searchParams: Prom
   const pending = period.filter((b) => b.status === "new");
   const pendingValue = pending.reduce((s, b) => s + (b.price ?? 0), 0);
   const cancelled = period.filter((b) => b.status === "cancelled");
-  const noPrice = period.filter((b) => (b.status === "confirmed" || b.status === "completed") && b.price == null);
+  const noPrice = all.filter((b) => (b.status === "confirmed" || b.status === "completed") && b.price == null);
   const upcoming = all.filter((b) => b.status === "confirmed" && b.date >= today && b.price != null);
 
   const defaultRate = Number(settings.commission_rate?.v ?? 15) || 0;
@@ -125,14 +127,12 @@ export default async function RevenuePage({ searchParams }: { searchParams: Prom
         </div>
 
         {noPrice.length > 0 && (
-          <p className="adm-note">
-            ⚠ {noPrice.length} confirmed or completed booking{noPrice.length === 1 ? " has" : "s have"} no price, so {noPrice.length === 1 ? "it isn't" : "they aren't"} counted.
-            Open {noPrice.length === 1 ? "it" : "them"} and add the price:{" "}
-            {noPrice.slice(0, 8).map((b, i) => (
-              <span key={b.id}>{i > 0 && ", "}<Link href={`/admin/booking/${b.id}`}>#{b.id} {b.name || b.service}</Link></span>
-            ))}
-            {noPrice.length > 8 && " …"}
-          </p>
+          <MissingPrices
+            rows={noPrice.map((b) => ({
+              id: b.id, date: b.date, time: b.time, service: b.service, vehicle: b.vehicle, pax: b.pax, name: b.name, source: b.source,
+              suggested: suggestPrice(b.service, b.vehicle, b.pax),
+            }))}
+          />
         )}
         {cancelled.length > 0 && <p className="rv-muted">{cancelled.length} cancelled booking{cancelled.length === 1 ? "" : "s"} in this period, not counted.</p>}
 

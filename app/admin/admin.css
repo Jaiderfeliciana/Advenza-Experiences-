@@ -214,3 +214,19 @@
 .sh-settle, .sh-copy { min-height: 32px; font-size: 12px; white-space: nowrap; }
 .sh-settle:not(:disabled) { background: var(--red); border-color: var(--red); }
 .sh-settle:disabled { opacity: .45; cursor: default; }
+
+/* Revenue strip on the main page */
+.adm-rev { margin-top: 12px; padding: 16px 18px; background: linear-gradient(135deg, #3a0a0d, #140405); border: 1px solid #a51d22; display: flex; flex-direction: column; gap: 12px; }
+.adm-rev-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.adm-rev-head h2 { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; }
+.adm-rev-head a { font-size: 13px; font-weight: 600; color: #ffb3b5; }
+.adm-rev-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.adm-rev-item { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.1); }
+.adm-rev-item:hover { color: #fff; border-color: rgba(255,255,255,.4); }
+.adm-rev-item span { font-size: 11px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: #d9a5a7; }
+.adm-rev-item b { font-size: 26px; font-weight: 900; letter-spacing: -.5px; overflow-wrap: anywhere; }
+.adm-rev-item small { font-size: 12px; font-weight: 600; }
+.adm-rev-item small.up { color: #9de3b4; }
+.adm-rev-item small.down { color: #ffb3b5; }
+.adm-rev p { margin: 0; font-size: 12px; color: #b48a8c; }
+@media (max-width: 760px) { .adm-rev-grid { grid-template-columns: 1fr 1fr; } .adm-rev-item b { font-size: 22px; } }

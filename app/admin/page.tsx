@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { adminConfigured, isSignedIn } from "@/lib/auth";
 import { niceDate, niceTime, shortVehicle } from "@/lib/booking-text";
-import { dbConfigured, listBookings, type Booking } from "@/lib/db";
+import { dbConfigured, getSettings, listBookings, listCommissions, listPartners, type Booking } from "@/lib/db";
 import { notifyConfigured } from "@/lib/notify";
 import { quickAddFromMessage } from "./actions";
 import { AutoRefresh, QuickPaste } from "./ClientBits";
@@ -148,6 +148,30 @@ export default async function AdminPage({
       default: return all.filter((b) => b.date >= today && b.status !== "cancelled");
     }
   })();
+  // Revenue = price of confirmed and completed bookings (the same rule as the Revenue page).
+  const earned = all.filter((b) => (b.status === "confirmed" || b.status === "completed") && b.price != null);
+  const sum = (f: (b: Booking) => boolean) => earned.filter(f).reduce((t, b) => t + (b.price ?? 0), 0);
+  const thisMonth = today.slice(0, 7);
+  const lastMonth = (() => { const [y, m] = thisMonth.split("-").map(Number); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`; })();
+  let owed = 0;
+  try {
+    const [rows, partners, settings] = await Promise.all([listCommissions(), listPartners(), getSettings()]);
+    const std = Number(settings.commission_rate?.v ?? 15) || 0;
+    const rate = new Map(partners.map((x) => [x.id, x.rate ?? std]));
+    owed = rows.filter((r) => r.partner_id && !r.paid && r.amount != null)
+      .reduce((t, r) => t + Math.round((r.amount ?? 0) * (rate.get(r.partner_id!) ?? std)) / 100, 0);
+  } catch { /* the revenue strip still shows without it */ }
+  const monthRev = sum((b) => b.date.startsWith(thisMonth));
+  const lastRev = sum((b) => b.date.startsWith(lastMonth));
+  const change = lastRev > 0 ? Math.round(((monthRev - lastRev) / lastRev) * 100) : null;
+  const revenue = [
+    { label: "Today", value: money(sum((b) => b.date === today)), href: `/admin?view=calendar&day=${today}` },
+    { label: `${MONTHS[Number(thisMonth.slice(5)) - 1]} so far`, value: money(monthRev), href: "/admin/revenue",
+      note: change == null ? undefined : `${change >= 0 ? "▲" : "▼"} ${Math.abs(change)}% vs ${MONTHS[Number(lastMonth.slice(5)) - 1]}` },
+    { label: `${today.slice(0, 4)} so far`, value: money(sum((b) => b.date.startsWith(today.slice(0, 4)))), href: `/admin/revenue?p=${today.slice(0, 4)}` },
+    { label: "Owed to partners", value: money(owed), href: "/admin/partners" },
+  ];
+
   const groups = new Map<string, Booking[]>();
   list.forEach((b) => groups.set(b.date, [...(groups.get(b.date) || []), b]));
 
@@ -159,6 +183,25 @@ export default async function AdminPage({
           <Link key={s.label} href={s.href} className="adm-stat"><b>{s.value}</b><span>{s.label}</span></Link>
         ))}
       </div>
+
+      {!loadError && (
+        <section className="adm-rev" aria-label="Revenue">
+          <div className="adm-rev-head">
+            <h2>Revenue</h2>
+            <Link href="/admin/revenue">See the full revenue →</Link>
+          </div>
+          <div className="adm-rev-grid">
+            {revenue.map((r) => (
+              <Link key={r.label} href={r.href} className="adm-rev-item">
+                <span>{r.label}</span>
+                <b>{r.value}</b>
+                {r.note && <small className={r.note.startsWith("▲") ? "up" : "down"}>{r.note}</small>}
+              </Link>
+            ))}
+          </div>
+          <p>Counts confirmed and completed bookings that have a price.</p>
+        </section>
+      )}
 
       {!notifyConfigured() && (
         <p className="adm-note">

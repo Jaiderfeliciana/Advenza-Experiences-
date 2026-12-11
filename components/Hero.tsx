@@ -27,6 +27,7 @@ export default function Hero() {
           <nav aria-label="Main" className="nav">
             <a href="#fleet">Fleet</a>
             <a href="#booking">Book</a>
+            <a href="#partner">Partners</a>
             <a href="#contact">Contact</a>
             <a href={CONTACT.whatsapp} className="nav-wa">
               <WhatsAppOutline />

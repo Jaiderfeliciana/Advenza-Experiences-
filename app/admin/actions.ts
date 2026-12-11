@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { checkPassword, endSession, isSignedIn, startSession } from "@/lib/auth";
 import {
-  addBooking, deleteBooking, setStatus, SOURCES, STATUSES, updateBooking,
+  addBooking, deleteBooking, deletePartner, setStatus, SOURCES, STATUSES, updateBooking,
   type BookingInput, type BookingSource, type BookingStatus,
 } from "@/lib/db";
 
@@ -143,4 +143,11 @@ export async function quickAddFromMessage(_: QuickAddState, form: FormData): Pro
   }
   revalidatePath("/admin");
   redirect(`/admin?view=calendar&day=${x.date}&open=${id}`);
+}
+
+export async function removePartner(form: FormData) {
+  await guard();
+  const id = Number(form.get("id"));
+  if (id > 0) await deletePartner(id);
+  revalidatePath("/admin");
 }

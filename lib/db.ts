@@ -103,6 +103,14 @@ function sql() {
         ADD COLUMN IF NOT EXISTS ref        TEXT`)
     .then(() => db`CREATE UNIQUE INDEX IF NOT EXISTS bookings_ref ON bookings (ref) WHERE ref IS NOT NULL`)
     .then(() => db`CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL, at TIMESTAMPTZ NOT NULL DEFAULT now())`)
+    .then(() => db`CREATE TABLE IF NOT EXISTS partners (
+      id         SERIAL PRIMARY KEY,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      name       TEXT NOT NULL,
+      company    TEXT NOT NULL,
+      phone      TEXT NOT NULL,
+      email      TEXT NOT NULL
+    )`)
     .catch((e) => {
     globalThis.__advenzaReady = undefined;
     throw e;
@@ -211,4 +219,24 @@ export async function listUnanswered(maxMinutes: number): Promise<Booking[]> {
   const db = await ready();
   return db<Booking[]>`SELECT ${COLS(db)} FROM bookings
     WHERE status = 'new' AND source IN ('website', 'whatsapp', 'viator', 'email') AND created_at > now() - make_interval(mins => ${maxMinutes})`;
+}
+
+export type Partner = { id: number; created_at: Date; name: string; company: string; phone: string; email: string };
+
+/** Sign-ups from the "Become a partner" form on the home page. */
+export async function createPartner(p: Omit<Partner, "id" | "created_at">): Promise<number> {
+  const db = await ready();
+  const [r] = await db<{ id: number }[]>`INSERT INTO partners (name, company, phone, email)
+    VALUES (${p.name}, ${p.company}, ${p.phone}, ${p.email}) RETURNING id`;
+  return r.id;
+}
+
+export async function listPartners(): Promise<Partner[]> {
+  const db = await ready();
+  return db<Partner[]>`SELECT id, created_at, name, company, phone, email FROM partners ORDER BY created_at DESC LIMIT 200`;
+}
+
+export async function deletePartner(id: number) {
+  const db = await ready();
+  await db`DELETE FROM partners WHERE id = ${id}`;
 }

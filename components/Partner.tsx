@@ -1,8 +1,75 @@
 "use client";
 
-import { useState } from "react";
-import { CONTACT } from "@/lib/site";
+import { useId, useRef, useState } from "react";
+import { CONTACT, PARTNER_COMPANIES } from "@/lib/site";
 import Dots from "./Dots";
+
+/** Type-to-search company picker: choose a hotel or resort from the list, or keep your own company name. */
+function CompanyPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [hi, setHi] = useState(0);
+  const listId = useId();
+  const box = useRef<HTMLDivElement>(null);
+  const q = value.trim().toLowerCase();
+  const matches = PARTNER_COMPANIES.filter((c) => !q || c.toLowerCase().includes(q)).slice(0, 40);
+  const exact = PARTNER_COMPANIES.some((c) => c.toLowerCase() === q);
+  const options = [...matches, ...(q && !exact ? [`__own__`] : [])];
+
+  const pick = (i: number) => {
+    const o = options[i];
+    if (o && o !== "__own__") onChange(o);
+    setOpen(false);
+  };
+
+  return (
+    <div
+      className="picker"
+      ref={box}
+      onBlur={(e) => { if (!box.current?.contains(e.relatedTarget as Node)) setOpen(false); }}
+    >
+      <input
+        type="text"
+        role="combobox"
+        aria-labelledby="partner-company"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-activedescendant={open && options.length ? `${listId}-${hi}` : undefined}
+        autoComplete="off"
+        placeholder="Start typing your company…"
+        value={value}
+        onFocus={() => { setOpen(true); setHi(0); }}
+        onClick={() => setOpen(true)}
+        onChange={(e) => { onChange(e.target.value); setOpen(true); setHi(0); }}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setHi((h) => Math.min(h + 1, options.length - 1)); }
+          else if (e.key === "ArrowUp") { e.preventDefault(); setHi((h) => Math.max(h - 1, 0)); }
+          else if (e.key === "Enter" && open) { e.preventDefault(); pick(hi); }
+          else if (e.key === "Escape") setOpen(false);
+        }}
+      />
+      <button type="button" className="picker-arrow" tabIndex={-1} aria-label="Show companies" onClick={() => setOpen((o) => !o)}>▾</button>
+      {open && options.length > 0 && (
+        <ul id={listId} role="listbox" className="picker-list">
+          {options.map((o, i) => (
+            <li
+              key={o}
+              id={`${listId}-${i}`}
+              role="option"
+              aria-selected={i === hi}
+              tabIndex={-1}
+              onMouseEnter={() => setHi(i)}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => pick(i)}
+            >
+              {o === "__own__" ? <>Use “<b>{value.trim()}</b>” <span>my company isn&apos;t listed</span></> : o}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 type Send = { state: "idle" | "sending" | "sent" | "error"; error?: string };
 
@@ -68,7 +135,7 @@ export default function Partner() {
               <div className="form-step">Your details</div>
               <div className="fields">
                 <label className="field">Full name<input type="text" autoComplete="name" placeholder="Full name" value={f.name} onChange={bind("name")} /></label>
-                <label className="field">Company name<input type="text" autoComplete="organization" placeholder="Start typing your company…" value={f.company} onChange={bind("company")} /></label>
+                <div className="field"><span id="partner-company">Company name</span><CompanyPicker value={f.company} onChange={(company) => setF((x) => ({ ...x, company }))} /></div>
                 <label className="field">Phone / WhatsApp number<input type="tel" autoComplete="tel" placeholder="+297 …" value={f.phone} onChange={bind("phone")} /></label>
                 <label className="field">Email<input type="email" autoComplete="email" placeholder="you@example.com" value={f.email} onChange={bind("email")} /></label>
                 <label className="trap" aria-hidden="true">

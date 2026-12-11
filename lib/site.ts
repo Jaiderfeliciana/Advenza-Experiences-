@@ -97,6 +97,11 @@ export const PLACES = [
   "Tierra del Sol Resort – Malmok", "Gold Coast Aruba – Malmok",
 ];
 
+/** Hotels and resorts to pick from in the partner sign-up (the places list, without the area or the airport). */
+export const PARTNER_COMPANIES = [...new Set(
+  PLACES.filter((p) => !/Airport|Cruise Terminal/.test(p)).map((p) => p.split(" – ")[0]),
+)].sort((a, b) => a.localeCompare(b));
+
 export const TIMES: { value: string; label: string }[] = (() => {
   const out: { value: string; label: string }[] = [];
   for (let m = 0; m < 24 * 60; m += 30) {

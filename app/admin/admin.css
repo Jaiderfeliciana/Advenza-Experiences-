@@ -247,3 +247,6 @@
 .rv-suggest { background: none; border: 1px dashed rgba(245,176,65,.6); color: #f5d9a8; padding: 6px 8px; font-size: 12px; cursor: pointer; }
 .rv-saved { font-size: 13px; color: #9de3b4; }
 .adm-btn:disabled { opacity: .5; cursor: default; }
+
+.adm-credit { padding: 24px var(--pad-x) 32px; text-align: center; font-size: 12px; letter-spacing: 1px; color: #8f8f8f; border-top: 1px solid rgba(255,255,255,.08); }
+.adm-credit a { color: #d6d6d6; text-decoration: underline; text-underline-offset: 3px; }

@@ -1,4 +1,4 @@
-import { CONTACT } from "@/lib/site";
+import { CONTACT, CREATED_BY } from "@/lib/site";
 import Dots from "./Dots";
 import { Facebook, Instagram, Mail, Phone, Pin, TikTok, WhatsAppRing } from "./icons";
 
@@ -42,6 +42,12 @@ export default function Footer() {
         <div className="legal">
           <span>© {new Date().getFullYear()} Advenza Experience</span>
           <span>Premium Transport Experience</span>
+          {CREATED_BY.name && (
+            <span className="credit">
+              Created by{" "}
+              {CREATED_BY.url ? <a href={CREATED_BY.url} target="_blank" rel="noopener">{CREATED_BY.name}</a> : CREATED_BY.name}
+            </span>
+          )}
         </div>
       </div>
     </footer>

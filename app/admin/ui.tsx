@@ -17,6 +17,13 @@ export const arubaDate = (offsetDays = 0) =>
 
 export const money = (n: number) => `$${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 
+/** Partners for the booking form's Partner choice. */
+export async function partnerOptions() {
+  const { fullName, listPartners } = await import("@/lib/db");
+  return (await listPartners().catch(() => []))
+    .map((p) => ({ id: p.id, label: [fullName(p), p.company].filter(Boolean).join(" · ") || `Partner #${p.id}` }));
+}
+
 /** For pages other than /admin itself: send people who are not signed in to the sign-in page. */
 export async function requireAdmin() {
   if (!dbConfigured || !adminConfigured() || !(await isSignedIn())) redirect("/admin");
@@ -32,6 +39,7 @@ export function Shell({ children, signedIn }: { children: React.ReactNode; signe
         </Link>
         {signedIn && (
           <div className="adm-row">
+            <Link href="/admin/revenue" className="adm-link">Revenue</Link>
             <Link href="/admin/partners" className="adm-link">Partners</Link>
             <Link href="/admin/connect" className="adm-link" title="Viator emails and Google Calendar">Viator &amp; Calendar</Link>
             <a href={PLANNER_URL} target="_blank" rel="noopener" className="adm-link" title="Renato email imports (claude.ai planner)">Email imports ↗</a>
@@ -54,6 +62,7 @@ export function BookingCard({ b, today, open, showDate }: { b: Booking; today: s
     ["Vehicle", b.vehicle],
     ["Passengers", String(b.pax)],
     ["Price", b.price != null ? money(b.price) : ""],
+    ["Partner", b.partner_name || ""],
     ["Pickup", b.pickup],
     ["Drop-off", b.dropoff],
     ["Flight", [b.airline, b.flight].filter(Boolean).join(" ")],

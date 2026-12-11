@@ -57,7 +57,8 @@ export async function POST(req: Request) {
   try {
     // "Send on WhatsApp" saves the booking too, so it's in the panel even before the owner reads the chat.
     const source = body.source === "whatsapp" ? "whatsapp" : "website";
-    const id = await createBooking(b, source);
+    const partner = Math.floor(Number(body.partner));
+    const id = await createBooking(b, source, partner > 0 ? partner : null);
     // Email the owner after answering the guest; a failed email never loses the booking.
     const adminUrl = new URL("/admin", req.url).toString();
     after(() => notifyOwner(id, b, adminUrl, source).catch((e) => console.error("Booking email failed", e)));

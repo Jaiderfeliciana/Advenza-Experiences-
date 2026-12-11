@@ -1,7 +1,7 @@
 import { listBookings, SOURCES } from "@/lib/db";
 import { aiConfigured } from "@/lib/ai-booking";
 import BookingForm from "../../BookingForm";
-import { arubaDate, requireAdmin, Shell } from "../../ui";
+import { arubaDate, partnerOptions, requireAdmin, Shell } from "../../ui";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +17,7 @@ export default async function NewBookingPage({ searchParams }: { searchParams: P
         others={others}
         sources={SOURCES}
         ai={aiConfigured}
+        partners={await partnerOptions()}
         initial={{
           status: "confirmed", source: "manual", price: "", service: "Airport Transfer", vehicle: "Chevrolet Suburban", date, time: "",
           pickup: "", dropoff: "", pax: "", airline: "", flight: "", activities: "", name: "", email: "", phone: "", notes: "",

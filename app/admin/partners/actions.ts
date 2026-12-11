@@ -2,7 +2,8 @@
 
 import { isSignedIn } from "@/lib/auth";
 import {
-  addCommission, addPartner, deleteCommission, deletePartner, setSetting, updateCommission, updatePartner,
+  addCommission, addPartner, deleteCommission, deletePartner, getSettings, listPartners, setSetting, settlePartner,
+  updateCommission, updatePartner,
   type Commission, type Partner,
 } from "@/lib/db";
 
@@ -35,6 +36,7 @@ export async function saveCommissionRow(c: Commission) {
     viator_fee: num(c.viator_fee),
     paid: Boolean(c.paid),
     paid_date: day(c.paid_date),
+    booking_id: null, // never changed from the sheet
   });
 }
 
@@ -52,7 +54,8 @@ export async function savePartnerRow(p: Omit<Partner, "created_at">) {
   await guard();
   await updatePartner({
     id: Number(p.id),
-    name: text(p.name, 120),
+    name: text(p.name, 80),
+    last_name: text(p.last_name, 80),
     company: text(p.company, 160),
     phone: text(p.phone, 40),
     email: text(p.email, 200),
@@ -70,4 +73,16 @@ export async function saveCommissionRate(rate: number) {
   const r = num(rate, 100);
   if (r == null) throw new Error("The rate must be between 0 and 100.");
   await setSetting("commission_rate", String(r));
+}
+
+/** Marks everything still owed to one partner as paid today. */
+export async function settlePartnerRow(partnerId: number) {
+  await guard();
+  const [settings, partners] = await Promise.all([getSettings(), listPartners()]);
+  const p = partners.find((x) => x.id === Number(partnerId));
+  if (!p) throw new Error("That partner no longer exists.");
+  const rate = p.rate ?? (Number(settings.commission_rate?.v ?? 15) || 0);
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Aruba" }).format(new Date());
+  const amount = await settlePartner(p.id, rate, today);
+  return { amount, today };
 }

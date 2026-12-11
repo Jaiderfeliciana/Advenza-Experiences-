@@ -14,7 +14,7 @@ export default async function PartnersPage() {
       <Sheets
         initialRate={Number.isFinite(rate) ? rate : 15}
         initialRows={rows}
-        initialPartners={partners.map((p) => ({ id: p.id, name: p.name, company: p.company, phone: p.phone, email: p.email, rate: p.rate }))}
+        initialPartners={partners.map((p) => ({ id: p.id, name: p.name, last_name: p.last_name, company: p.company, phone: p.phone, email: p.email, rate: p.rate }))}
       />
     </Shell>
   );

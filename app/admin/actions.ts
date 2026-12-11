@@ -67,6 +67,7 @@ export async function saveBooking(_: SaveState, form: FormData): Promise<SaveSta
     email: str("email", 200),
     phone: str("phone", 40),
     notes: str("notes", 2000),
+    partner_id: Number(form.get("partner_id")) > 0 ? Number(form.get("partner_id")) : null,
   };
   const missing: string[] = [];
   if (!b.service) missing.push("service");

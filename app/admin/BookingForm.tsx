@@ -8,7 +8,7 @@ import { quickAddFromMessage, saveBooking } from "./actions";
 export type FormBooking = {
   id?: number; status: string; source: string; price: string; service: string; vehicle: string; date: string; time: string;
   pickup: string; dropoff: string; pax: string; airline: string; flight: string; activities: string; name: string;
-  email: string; phone: string; notes: string;
+  email: string; phone: string; notes: string; partner_id?: string;
 };
 
 type Other = { id: number; vehicle: string; date: string; time: string; name: string; status: string };
@@ -16,8 +16,11 @@ type Other = { id: number; vehicle: string; date: string; time: string; name: st
 const STATUS_OPTS = [["confirmed", "Confirmed"], ["new", "New"], ["completed", "Completed"], ["cancelled", "Cancelled"]];
 
 export default function BookingForm({
-  initial, others, sources, ai = false,
-}: { initial: FormBooking; others: Other[]; sources: { key: string; label: string }[]; ai?: boolean }) {
+  initial, others, sources, partners = [], ai = false,
+}: {
+  initial: FormBooking; others: Other[]; sources: { key: string; label: string }[];
+  partners?: { id: number; label: string }[]; ai?: boolean;
+}) {
   const [state, action, pending] = useActionState(saveBooking, undefined);
   const [quick, quickAction, quickPending] = useActionState(quickAddFromMessage, undefined);
   const [f, setF] = useState<FormBooking>(initial);
@@ -128,6 +131,14 @@ export default function BookingForm({
           <select name="source" value={f.source} onChange={set("source")}>
             {sources.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
           </select>
+        </label>
+        <label className="field">
+          Partner (who sent this guest)
+          <select name="partner_id" value={f.partner_id || ""} onChange={set("partner_id")}>
+            <option value="">No partner</option>
+            {partners.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+          </select>
+          {f.partner_id && !f.price && <span className="adm-error-inline">Add the price so the partner&apos;s commission can be worked out.</span>}
         </label>
         <label className="field full">
           Activities / stops

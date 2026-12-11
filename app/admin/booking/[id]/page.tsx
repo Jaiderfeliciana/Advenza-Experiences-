@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { getBooking, listBookings, SOURCES } from "@/lib/db";
 import BookingForm from "../../BookingForm";
-import { requireAdmin, Shell } from "../../ui";
+import { partnerOptions, requireAdmin, Shell } from "../../ui";
 
 export const dynamic = "force-dynamic";
 
@@ -17,10 +17,12 @@ export default async function EditBookingPage({ params }: { params: Promise<{ id
       <BookingForm
         others={others}
         sources={SOURCES}
+        partners={await partnerOptions()}
         initial={{
           id: b.id, status: b.status, source: b.source, price: b.price != null ? String(b.price) : "", service: b.service,
           vehicle: b.vehicle, date: b.date, time: b.time, pickup: b.pickup, dropoff: b.dropoff, pax: String(b.pax),
           airline: b.airline, flight: b.flight, activities: b.activities, name: b.name, email: b.email, phone: b.phone, notes: b.notes,
+          partner_id: b.partner_id ? String(b.partner_id) : "",
         }}
       />
     </Shell>

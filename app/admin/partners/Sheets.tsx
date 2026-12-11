@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ADMIN_SERVICES } from "@/lib/booking-text";
+import { ADMIN_SERVICES, fullName } from "@/lib/booking-text";
 import type { Commission, Partner } from "@/lib/db";
 import { PARTNER_COMPANIES } from "@/lib/site";
 import {
   newCommissionRow, newPartnerRow, removeCommissionRow, removePartnerRow,
-  saveCommissionRate, saveCommissionRow, savePartnerRow,
+  saveCommissionRate, saveCommissionRow, savePartnerRow, settlePartnerRow,
 } from "./actions";
 
 type P = Omit<Partner, "created_at">;
@@ -15,7 +16,7 @@ const VIA = ["Website", "WhatsApp", "Viator", "Phone", "Email", "Walk-in", "Othe
 const usd = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const arubaToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Aruba" }).format(new Date());
 const toNum = (s: string) => (s.trim() === "" ? null : Number(s));
-const partnerLabel = (p: P) => [p.name, p.company].filter(Boolean).join(" · ") || `Partner #${p.id}`;
+const partnerLabel = (p: P) => [fullName(p), p.company].filter(Boolean).join(" · ") || `Partner #${p.id}`;
 
 /** Saves a row a moment after the last change, so typing doesn't send a request per key. */
 function useAutosave<T extends { id: number }>(save: (row: T) => Promise<void>, onState: (s: string) => void) {
@@ -40,6 +41,8 @@ export default function Sheets({ initialRate, initialRows, initialPartners }: {
   const [status, setStatus] = useState("");
   const saveRow = useAutosave<Commission>(saveCommissionRow, setStatus);
   const savePartner = useAutosave<P>(savePartnerRow, setStatus);
+  const [origin, setOrigin] = useState("");
+  useEffect(() => setOrigin(window.location.origin), []);
   const rateTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const defaultRate = Number(rate) >= 0 && Number(rate) <= 100 ? Number(rate) : 0;
@@ -124,6 +127,7 @@ export default function Sheets({ initialRate, initialRows, initialPartners }: {
           <p className="sh-hint">
             Amount = what the client paid. For Viator bookings: the Viator Net Rate (already after Viator&apos;s fee).
             Commission is only counted when a partner is named. A partner with their own rate (Partners tab) uses that rate.
+            Rows with a booking number come from the booking (choose the partner on the booking); open it to change them.
           </p>
           <div className="sh-wrap">
             <table className="sh-table">
@@ -139,37 +143,53 @@ export default function Sheets({ initialRate, initialRows, initialPartners }: {
                   const c = commissionOf(r);
                   return (
                     <tr key={r.id} className={r.paid ? "paid" : ""}>
+                      {r.booking_id ? (
+                        <>
+                          <td className="sh-ro">
+                            <Link href={`/admin/booking/${r.booking_id}`} title="Open the booking to change these">{r.booking_date ? new Date(`${r.booking_date}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—"} <small>#{r.booking_id}</small></Link>
+                          </td>
+                          <td className="sh-ro">{r.client || "—"}</td>
+                          <td className="sh-ro">{partnerLabel(partners.find((p) => p.id === r.partner_id) || { id: r.partner_id ?? 0, name: "", last_name: "", company: "", phone: "", email: "", rate: null })}</td>
+                          <td className="sh-ro">{r.via}</td>
+                          <td className="sh-ro">{r.service}</td>
+                          <td className="sh-ro n">{r.amount != null ? usd(r.amount) : <Link href={`/admin/booking/${r.booking_id}`} className="sh-warn">add price</Link>}</td>
+                          <td><input className="n" type="number" min={0} step={0.01} inputMode="decimal" value={r.viator_fee ?? ""} onChange={(e) => editRow(r.id, { viator_fee: toNum(e.target.value) })} aria-label="Viator fee" /></td>
+                        </>
+                      ) : (
+                        <>
                       <td><input type="date" value={r.booking_date} onChange={(e) => editRow(r.id, { booking_date: e.target.value })} aria-label="Booking date" /></td>
-                      <td><input value={r.client} onChange={(e) => editRow(r.id, { client: e.target.value })} aria-label="Client name" /></td>
-                      <td>
+                        <td><input value={r.client} onChange={(e) => editRow(r.id, { client: e.target.value })} aria-label="Client name" /></td>
+                        <td>
                         <select value={r.partner_id ?? ""} onChange={(e) => editRow(r.id, { partner_id: Number(e.target.value) || null })} aria-label="Partner">
                           <option value="">—</option>
                           {partners.map((p) => <option key={p.id} value={p.id}>{partnerLabel(p)}</option>)}
                         </select>
                       </td>
-                      <td>
+                        <td>
                         <select value={r.via} onChange={(e) => editRow(r.id, { via: e.target.value })} aria-label="Booked via">
                           <option value="">—</option>
                           {[...new Set([...VIA, r.via].filter(Boolean))].map((v) => <option key={v}>{v}</option>)}
                         </select>
                       </td>
-                      <td>
+                        <td>
                         <select value={r.service} onChange={(e) => editRow(r.id, { service: e.target.value })} aria-label="Service">
                           <option value="">—</option>
                           {[...new Set([...ADMIN_SERVICES, r.service].filter(Boolean))].map((v) => <option key={v}>{v}</option>)}
                         </select>
                       </td>
-                      <td><input className="n" type="number" min={0} step={0.01} inputMode="decimal" value={r.amount ?? ""} onChange={(e) => editRow(r.id, { amount: toNum(e.target.value) })} aria-label="Amount" /></td>
-                      <td><input className="n" type="number" min={0} step={0.01} inputMode="decimal" value={r.viator_fee ?? ""} onChange={(e) => editRow(r.id, { viator_fee: toNum(e.target.value) })} aria-label="Viator fee" /></td>
+                        <td><input className="n" type="number" min={0} step={0.01} inputMode="decimal" value={r.amount ?? ""} onChange={(e) => editRow(r.id, { amount: toNum(e.target.value) })} aria-label="Amount" /></td>
+                        <td><input className="n" type="number" min={0} step={0.01} inputMode="decimal" value={r.viator_fee ?? ""} onChange={(e) => editRow(r.id, { viator_fee: toNum(e.target.value) })} aria-label="Viator fee" /></td>
+                        </>
+                      )}
                       <td className="n hot">{c != null ? usd(c) : ""}</td>
                       <td className="c"><input type="checkbox" checked={r.paid} onChange={(e) => editRow(r.id, { paid: e.target.checked })} aria-label="Paid to partner" /></td>
                       <td><input type="date" value={r.paid_date} onChange={(e) => editRow(r.id, { paid_date: e.target.value })} aria-label="Date paid" /></td>
                       <td>
-                        <button type="button" className="sh-del" aria-label="Delete row" title="Delete row" onClick={async () => {
+                        {!r.booking_id && <button type="button" className="sh-del" aria-label="Delete row" title="Delete row" onClick={async () => {
                           if (!confirm("Delete this row?")) return;
                           await run(() => removeCommissionRow(r.id));
                           setRows((all) => all.filter((x) => x.id !== r.id));
-                        }}>×</button>
+                        }}>×</button>}
                       </td>
                     </tr>
                   );
@@ -195,16 +215,18 @@ export default function Sheets({ initialRate, initialRows, initialPartners }: {
         <>
           <p className="sh-hint">
             Sign-ups from the website&apos;s &quot;Become a partner&quot; form land here. Leave <b>Own rate</b> empty to use the
-            standard {defaultRate}%; fill it in to give one partner a different commission.
+            standard {defaultRate}%; fill it in to give one partner a different commission. <b>Settle</b> marks everything you owe a partner
+            as paid today. <b>Copy link</b> gives the partner their own link to the website: guests who book through it, on the form or
+            the WhatsApp button, are credited to them automatically. For Viator, email and WhatsApp chats, choose the partner on the booking.
           </p>
           <datalist id="sh-companies">{PARTNER_COMPANIES.map((c) => <option key={c} value={c} />)}</datalist>
           <div className="sh-wrap">
             <table className="sh-table">
               <thead>
                 <tr>
-                  <th>Partner name</th><th>Company name</th><th>Phone / WhatsApp</th><th>Email</th><th className="n">Own rate %</th>
+                  <th>First name</th><th>Last name</th><th>Full name</th><th>Company name</th><th>Phone / WhatsApp</th><th>Email</th><th className="n">Own rate %</th>
                   <th className="n">Clients referred</th><th className="n">Commission earned</th><th className="n">Commission paid</th>
-                  <th className="n hot">Commission owed</th><th aria-label="Delete" />
+                  <th className="n hot">Commission owed</th><th>Settle</th><th>Partner link</th><th aria-label="Delete" />
                 </tr>
               </thead>
               <tbody>
@@ -213,7 +235,9 @@ export default function Sheets({ initialRate, initialRows, initialPartners }: {
                   const wa = p.phone.replace(/\D/g, "");
                   return (
                     <tr key={p.id}>
-                      <td><input value={p.name} onChange={(e) => editPartner(p.id, { name: e.target.value })} aria-label="Partner name" /></td>
+                      <td><input value={p.name} onChange={(e) => editPartner(p.id, { name: e.target.value })} aria-label="First name" /></td>
+                      <td><input value={p.last_name} onChange={(e) => editPartner(p.id, { last_name: e.target.value })} aria-label="Last name" /></td>
+                      <td className="sh-ro">{fullName(p) || "—"}</td>
                       <td><input list="sh-companies" value={p.company} onChange={(e) => editPartner(p.id, { company: e.target.value })} aria-label="Company name" /></td>
                       <td className="sh-link">
                         <input type="tel" value={p.phone} onChange={(e) => editPartner(p.id, { phone: e.target.value })} aria-label="Phone" />
@@ -228,6 +252,18 @@ export default function Sheets({ initialRate, initialRows, initialPartners }: {
                       <td className="n">{usd(s.earned)}</td>
                       <td className="n">{usd(s.paid)}</td>
                       <td className="n hot">{usd(s.owed)}</td>
+                      <td>
+                        <button type="button" className="adm-btn sh-settle" disabled={s.owed <= 0} onClick={async () => {
+                          if (!confirm(`Mark ${usd(s.owed)} as paid to ${partnerLabel(p)} today?`)) return;
+                          const res = await run(() => settlePartnerRow(p.id));
+                          if (res) setRows((all) => all.map((r) => (r.partner_id === p.id && !r.paid && r.amount != null ? { ...r, paid: true, paid_date: res.today } : r)));
+                        }}>{s.owed > 0 ? `Settle ${usd(s.owed)}` : "Settled"}</button>
+                      </td>
+                      <td>
+                        <button type="button" className="adm-btn sh-copy" title={`${origin}/?partner=${p.id}`} onClick={() => {
+                          navigator.clipboard?.writeText(`${origin}/?partner=${p.id}`).then(() => setStatus(`Link for ${partnerLabel(p)} copied`), () => prompt("Copy this link:", `${origin}/?partner=${p.id}`));
+                        }}>Copy link</button>
+                      </td>
                       <td>
                         <button type="button" className="sh-del" aria-label="Delete partner" title="Delete partner" onClick={async () => {
                           if (!confirm(`Delete ${partnerLabel(p)}? Their client rows stay, without a partner.`)) return;
@@ -244,7 +280,7 @@ export default function Sheets({ initialRate, initialRows, initialPartners }: {
           </div>
           <button type="button" className="adm-btn primary" onClick={async () => {
             const p = await run(() => newPartnerRow());
-            if (p) setPartners((all) => [...all, { id: p.id, name: "", company: "", phone: "", email: "", rate: null }]);
+            if (p) setPartners((all) => [...all, { id: p.id, name: "", last_name: "", company: "", phone: "", email: "", rate: null }]);
           }}>+ Add partner</button>
         </>
       )}

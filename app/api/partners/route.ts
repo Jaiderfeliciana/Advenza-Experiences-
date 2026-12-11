@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   if (problems.length) return NextResponse.json({ error: `Please check: ${problems.join(", ")}.` }, { status: 400 });
 
   try {
-    const id = await createPartner(p);
+    const id = await createPartner({ fullName: p.name, company: p.company, phone: p.phone, email: p.email });
     const adminUrl = new URL("/admin", req.url).toString();
     after(() => pushPartner(id, p, adminUrl).catch((e) => console.error("Partner alert failed", e)));
     return NextResponse.json({ ok: true });

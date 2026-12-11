@@ -9,6 +9,7 @@ import Dots from "./Dots";
 import { PICK_VEHICLE_EVENT } from "./ReserveLink";
 import { Mail, WhatsAppSolid } from "./icons";
 import { trackBooking } from "@/lib/ads";
+import { currentPartner, rememberPartner } from "@/lib/referral";
 
 const RED = "#E3262B";
 const OFF = "rgba(255,255,255,0.15)";
@@ -58,6 +59,7 @@ export default function Booking() {
     });
 
   // "Reserve this vehicle" links in the fleet section preselect a vehicle.
+  useEffect(() => { rememberPartner(); }, []);
   useEffect(() => {
     const onPick = (e: Event) => pickVehicle((e as CustomEvent<string>).detail);
     window.addEventListener(PICK_VEHICLE_EVENT, onPick);
@@ -141,6 +143,7 @@ export default function Booking() {
     service: st.service, vehicle: st.vehicle, date: st.date, time: to24h(st.time), pickup: st.pickup.trim(),
     dropoff: st.drop.trim(), pax: Number(st.pax), airline: isAirport ? st.airline : "", flight: isAirport ? st.flight : "",
     activities: showActs ? st.stops.join(", ") : "", name: st.name, email: st.email, phone: st.phone, notes, company, source,
+    partner: currentPartner(),
   });
   const submit = async () => {
     // Already saved when the guest tapped "Send on WhatsApp" with these same details: don't save it twice.

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useMemo, useState } from "react";
-import { ADMIN_SERVICES, FLEET, minutes, niceTime, parseBookingMessage, seatsOf, shortVehicle, vehicleForGroup } from "@/lib/booking-text";
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { ADMIN_SERVICES, FLEET, minutes, niceTime, parseBookingMessage, seatsOf, shortVehicle, suggestPrice, vehicleForGroup } from "@/lib/booking-text";
 import { quickAddFromMessage, saveBooking } from "./actions";
 
 export type FormBooking = {
@@ -28,6 +28,19 @@ export default function BookingForm({
   const [pasteMsg, setPasteMsg] = useState("");
   const set = (k: keyof FormBooking) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setF((x) => ({ ...x, [k]: e.target.value }));
+
+  // The price follows the website rates as the service, vehicle or group size changes, until the owner types their own.
+  const auto = useRef(initial.price === "" ? "" : null); // the last price filled in automatically; null = typed by hand
+  useEffect(() => {
+    const s = suggestPrice(f.service, f.vehicle, Number(f.pax) || 1);
+    setF((x) => {
+      if (auto.current === null && x.price !== "") return x; // the owner's own price stays
+      if (auto.current !== null && x.price !== auto.current && x.price !== "") { auto.current = null; return x; }
+      const next = s != null ? String(s) : "";
+      auto.current = next;
+      return next === x.price ? x : { ...x, price: next };
+    });
+  }, [f.service, f.vehicle, f.pax]);
 
   // When the message has no date, the server fills the form instead of saving.
   useEffect(() => {

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { suggestPrice } from "@/lib/booking-text";
 import { redirect } from "next/navigation";
 import { checkPassword, endSession, isSignedIn, startSession } from "@/lib/auth";
 import {
@@ -132,7 +133,7 @@ export async function quickAddFromMessage(_: QuickAddState, form: FormData): Pro
   let id: number;
   try {
     id = await addBooking({
-      status: "new", source: "whatsapp", price: null, service: x.service.slice(0, 80), vehicle: x.vehicle.slice(0, 60),
+      status: "new", source: "whatsapp", price: suggestPrice(x.service, x.vehicle, Math.min(99, Math.max(1, x.pax || 1))), service: x.service.slice(0, 80), vehicle: x.vehicle.slice(0, 60),
       date: x.date, time: x.time || "09:00", pickup: x.pickup.slice(0, 200), dropoff: x.dropoff.slice(0, 200),
       pax: Math.min(99, Math.max(1, x.pax || 1)), airline: x.airline.slice(0, 80), flight: x.flight.slice(0, 20).toUpperCase(),
       activities: x.activities.slice(0, 1500), name: x.name.slice(0, 120), email: x.email.slice(0, 200),

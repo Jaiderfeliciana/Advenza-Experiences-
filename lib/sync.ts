@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { niceTime, shortVehicle } from "./booking-text";
+import { niceTime, shortVehicle, suggestPrice } from "./booking-text";
 import {
   addImported, getBookingByRef, getSettings, listFrom, listUnanswered, setSetting, SOURCES, updateBooking, setStatus,
   type Booking, type BookingInput,
@@ -59,7 +59,7 @@ export async function importViatorEmail(subject: string, body: string, origin = 
   ].filter(Boolean).join("\n");
 
   const id = await addImported({
-    status: "new", source: "viator", price: v.price, service: v.service, vehicle: v.vehicle, date,
+    status: "new", source: "viator", price: v.price ?? suggestPrice(v.service, v.vehicle, v.pax || 1), service: v.service, vehicle: v.vehicle, date,
     time: v.time || "09:00", pickup: v.pickup, dropoff: "", pax: v.pax || 1, airline: "", flight: "", activities: "",
     name: v.name, email: v.email, phone: v.phone, notes,
   }, v.ref);
@@ -92,7 +92,7 @@ export async function importBookingEmail(id: string, from: string, subject: stri
   ].filter(Boolean).join("\n").slice(0, 2000);
   const pax = Math.min(99, Math.max(1, x.pax || 1));
   const newId = await addImported({
-    status: "new", source: "email", price: null, service: x.service.slice(0, 80), vehicle: x.vehicle.slice(0, 60), date,
+    status: "new", source: "email", price: suggestPrice(x.service, x.vehicle, pax), service: x.service.slice(0, 80), vehicle: x.vehicle.slice(0, 60), date,
     time: x.time || "09:00", pickup: x.pickup.slice(0, 200), dropoff: x.dropoff.slice(0, 200), pax,
     airline: x.airline.slice(0, 80), flight: x.flight.slice(0, 20).toUpperCase(), activities: x.activities.slice(0, 1500),
     name: x.name.slice(0, 120), email: (x.email || "").slice(0, 200), phone: x.phone.slice(0, 40), notes,

@@ -90,14 +90,15 @@ export const fullName = (p: { name: string; last_name: string }) => [p.name, p.l
 
 
 /**
- * A suggested price from the rates on the website (one way / 3 hours), or null when there is no clear price
- * (e.g. Premium Transportation). Only a suggestion: the owner checks it before saving.
+ * The price from the rates on the website (one way / 3 hours), or null when the website has no price for it
+ * (e.g. a private tour in the SUV or van, the Pariba Experience). New bookings get this price automatically.
  */
 export const suggestPrice = (service: string, vehicle: string, pax: number): number | null => {
   const v = vehicle.toLowerCase();
   const suv = v.includes("suburban"), van = v.includes("transit"), bus = v.includes("county");
   switch (service) {
     case "Airport Transfer":
+    case "Premium Transportation": // a point-to-point ride: the "Transfer" rate
       if (suv) return 70;
       if (van) return 69 + Math.max(0, pax - 6) * 10;
       return null;

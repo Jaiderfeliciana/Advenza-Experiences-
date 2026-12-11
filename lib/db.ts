@@ -152,11 +152,13 @@ async function ready() {
   return db;
 }
 
-export async function createBooking(b: NewBooking, source: BookingSource = "website", partnerId: number | null = null): Promise<number> {
+export async function createBooking(
+  b: NewBooking, source: BookingSource = "website", partnerId: number | null = null, price: number | null = null,
+): Promise<number> {
   const db = await ready();
   const [row] = await db`
-    INSERT INTO bookings (source, service, vehicle, date, time, pickup, dropoff, pax, airline, flight, activities, name, email, phone, notes, partner_id)
-    VALUES (${source}, ${b.service}, ${b.vehicle}, ${b.date}, ${b.time}, ${b.pickup}, ${b.dropoff}, ${b.pax}, ${b.airline}, ${b.flight},
+    INSERT INTO bookings (source, price, service, vehicle, date, time, pickup, dropoff, pax, airline, flight, activities, name, email, phone, notes, partner_id)
+    VALUES (${source}, ${price}, ${b.service}, ${b.vehicle}, ${b.date}, ${b.time}, ${b.pickup}, ${b.dropoff}, ${b.pax}, ${b.airline}, ${b.flight},
             ${b.activities}, ${b.name}, ${b.email}, ${b.phone}, ${b.notes},
             (SELECT id FROM partners WHERE id = ${partnerId}))
     RETURNING id`;

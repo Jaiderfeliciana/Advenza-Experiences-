@@ -24,3 +24,10 @@
 .drv-route { display: flex; flex-direction: column; gap: 4px; }
 .drv-note { color: #bdbdbd; font-size: 13px; }
 .drv-price b { color: #9de3b4; font-size: 16px; }
+.drv-acts { margin-top: 6px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.08); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.drv-btn { min-height: 40px; padding: 8px 16px; border: 1px solid; background: transparent; color: #fff; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+.drv-ok { background: #1f8f4e; border-color: #2fb866; }
+.drv-ok:active { background: #18723e; }
+.drv-del { margin-left: auto; border-color: rgba(227,38,43,.6); color: #ff9a9d; }
+.drv-del:active { background: rgba(227,38,43,.15); }
+.drv-done { color: #9de3b4; font-size: 14px; font-weight: 800; }

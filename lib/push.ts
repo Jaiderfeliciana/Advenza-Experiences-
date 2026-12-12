@@ -39,6 +39,16 @@ export function pushNewBooking(id: number, b: PushBooking, source: string, admin
   );
 }
 
+/** A driver confirmed or deleted (cancelled) a trip on the drivers page. */
+export function pushDriverAction(id: number, b: PushBooking, confirmed: boolean, adminUrl: string) {
+  const when = `${niceDate(b.date, { weekday: "short", day: "numeric", month: "short" })} ${niceTime(b.time)}`;
+  return send(
+    confirmed ? `✅ Driver confirmed trip #${id}` : `🗑 Driver deleted trip #${id}`,
+    `${when} · ${b.service} · ${b.name || "No name"} (${b.pax} pax)${confirmed ? "" : "\nIt is now cancelled. Open it in the admin panel to restore it."}`,
+    `${adminUrl}?view=calendar&day=${b.date}&open=${id}`,
+  );
+}
+
 export const pushPartner = (id: number, p: { name: string; last_name: string; company: string; phone: string; email: string }, adminUrl: string) =>
   send(`New partner request #${id}`, `${p.company} · ${p.name} ${p.last_name}\n${p.phone} · ${p.email}`, `${adminUrl}/partners`);
 

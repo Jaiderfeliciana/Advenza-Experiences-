@@ -16,9 +16,9 @@ export function AutoRefresh({ every = 60 }: { every?: number }) {
 }
 
 /** A submit button that asks first. */
-export function ConfirmButton({ children, message, className }: { children: React.ReactNode; message: string; className?: string }) {
+export function ConfirmButton({ children, message, className, name, value }: { children: React.ReactNode; message: string; className?: string; name?: string; value?: string }) {
   return (
-    <button type="submit" className={className} onClick={(e) => { if (!window.confirm(message)) e.preventDefault(); }}>
+    <button type="submit" className={className} name={name} value={value} onClick={(e) => { if (!window.confirm(message)) e.preventDefault(); }}>
       {children}
     </button>
   );

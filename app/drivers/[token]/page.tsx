@@ -1,7 +1,8 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import logo from "@/assets/images/logo.png";
-import { AutoRefresh } from "@/app/admin/ClientBits";
+import { AutoRefresh, ConfirmButton } from "@/app/admin/ClientBits";
+import { driverTrip } from "./actions";
 import { driverNote, niceDate, niceTime, shortVehicle, tripsOf } from "@/lib/booking-text";
 import { dbConfigured, listFrom, type Booking } from "@/lib/db";
 import { validDriversToken } from "@/lib/drivers";
@@ -12,7 +13,7 @@ const arubaDay = (offset = 0) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/Aruba" }).format(new Date(Date.now() + offset * 86400000));
 const maps = (place: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place}, Aruba`)}`;
 
-function Trip({ b, n }: { b: Booking; n: number }) {
+function Trip({ b, n, token }: { b: Booking; n: number; token: string }) {
   const wa = b.phone.replace(/\D/g, "");
   const flight = [b.airline, b.flight].filter(Boolean).join(" ");
   const note = driverNote(b.notes);
@@ -43,6 +44,18 @@ function Trip({ b, n }: { b: Booking; n: number }) {
         {flight && <div className="drv-row">✈️ {flight}</div>}
         {b.activities && <div className="drv-row">🗺 {b.activities}</div>}
         {note && <div className="drv-row drv-note">📝 {note}</div>}
+        <form action={driverTrip} className="drv-acts">
+          <input type="hidden" name="token" value={token} />
+          <input type="hidden" name="id" value={b.id} />
+          {b.status === "new" ? (
+            <button type="submit" name="act" value="confirm" className="drv-btn drv-ok">✅ Confirm trip</button>
+          ) : (
+            <span className="drv-done">✓ Confirmed</span>
+          )}
+          <ConfirmButton name="act" value="delete" className="drv-btn drv-del" message={`Delete trip #${n} (${niceTime(b.time)} · ${b.name || b.service})? It will be cancelled and the owner gets an alert.`}>
+            🗑 Delete
+          </ConfirmButton>
+        </form>
       </div>
     </article>
   );
@@ -78,7 +91,7 @@ export default async function DriversPage({ params }: { params: Promise<{ token:
               {trips.some((b) => b.price != null) && ` · $${trips.reduce((t, b) => t + (b.price ?? 0), 0).toLocaleString("en-US", { maximumFractionDigits: 2 })}`}
             </em>
           </h2>
-          {trips.length === 0 ? <p className="drv-empty">No trips.</p> : trips.map((b, i) => <Trip key={b.id} b={b} n={i + 1} />)}
+          {trips.length === 0 ? <p className="drv-empty">No trips.</p> : trips.map((b, i) => <Trip key={b.id} b={b} n={i + 1} token={token} />)}
         </section>
       ))}
     </main>

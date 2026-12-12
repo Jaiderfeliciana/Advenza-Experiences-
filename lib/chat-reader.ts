@@ -77,7 +77,7 @@ function splitChat(text: string): { body: string; senders: string[] } {
   return { body: lines.join("\n"), senders };
 }
 
-function findDate(t: string): string {
+export function findDate(t: string): string {
   const today = arubaToday();
   const future = (y: number | null, m: number, d: number) => {
     if (m < 1 || m > 12 || d < 1 || d > 31) return "";
@@ -115,7 +115,7 @@ function findDate(t: string): string {
   return "";
 }
 
-function findTime(t: string): string {
+export function findTime(t: string): string {
   const to = (h: number, min: number, ap?: string) => {
     if (ap) h = (h % 12) + (/p/i.test(ap) ? 12 : 0);
     return h < 24 && min < 60 ? `${pad(h)}:${pad(min)}` : "";
@@ -137,7 +137,7 @@ function findTime(t: string): string {
   return "";
 }
 
-function findPax(t: string): number {
+export function findPax(t: string): number {
   const groups = `(?:people|persons?|pax|adults?|guests?|passengers?|travel+ers?|of us|personas?|pasajeros?|adultos?|personen|volwassenen|hende)`;
   let total = 0;
   const main = t.match(new RegExp(`\\b${NUM}\\s+${groups}\\b`, "i"))

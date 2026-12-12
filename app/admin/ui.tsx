@@ -6,7 +6,7 @@ import { adminConfigured, isSignedIn } from "@/lib/auth";
 import { niceDate, niceTime, shortVehicle } from "@/lib/booking-text";
 import { dbConfigured, SOURCES, type Booking, type BookingStatus } from "@/lib/db";
 import { CREATED_BY, PLANNER_URL } from "@/lib/site";
-import { changeStatus, logout, removeBooking } from "./actions";
+import { changeStatus, logout, removeBooking, rereadEmail } from "./actions";
 import AdminIntro from "./AdminIntro";
 import { ConfirmButton } from "./ClientBits";
 
@@ -144,6 +144,12 @@ export function BookingCard({ b, today, open, showDate }: { b: Booking; today: s
         </div>
         <div className="adm-status">
           <Link className="adm-btn" href={`/admin/booking/${b.id}`}>Edit</Link>
+          {b.notes.includes("\nEmail:\n") && (!b.name || !b.phone || !b.pickup) && (
+            <form action={rereadEmail}>
+              <input type="hidden" name="id" value={b.id} />
+              <button type="submit" className="adm-btn primary">Read the email again</button>
+            </form>
+          )}
           {wa.length >= 7 && <a className="adm-btn" href={`https://wa.me/${wa}`} target="_blank" rel="noopener">WhatsApp customer</a>}
           {b.email && <a className="adm-btn" href={`mailto:${b.email}?subject=${encodeURIComponent(`Your Advenza booking #${b.id}`)}`}>Email customer</a>}
           <form action={removeBooking}>

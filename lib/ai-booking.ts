@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaJSONSchemaOutputFormat } from "@anthropic-ai/sdk/helpers/beta/json-schema";
 import { ADMIN_SERVICES, FLEET, parseBookingMessage, to24h, vehicleForGroup } from "./booking-text";
 import { readChat } from "./chat-reader";
+import { readLabels, withoutMailHeaders } from "./label-reader";
 
 /** True when ANTHROPIC_API_KEY is set in Vercel: then a pasted chat is read by Claude. */
 export const aiConfigured = Boolean(process.env.ANTHROPIC_API_KEY);
@@ -89,11 +90,12 @@ async function withClaude(text: string): Promise<ExtractedBooking | null> {
   };
 }
 
-/** No AI: the website's "• Label: value" format if it's there, else the chat reader's rules. */
+/** No AI: the website's "• Label: value" format, then labels as emails write them, then the chat reader's rules. */
 function withPattern(text: string): ExtractedBooking | null {
   const p = parseBookingMessage(text);
-  const c = readChat(text);
-  const pick = (k: keyof typeof p) => (p[k] || "").trim();
+  const l = readLabels(text);
+  const c = readChat(withoutMailHeaders(text));
+  const pick = (k: keyof typeof p) => (p[k] || "").trim() || String(l[k as keyof typeof l] ?? "").trim();
   const pax = Number(pick("pax")) || c.pax;
   const b = {
     service: pick("service") || c.service, vehicle: pick("vehicle") || (pick("pax") ? vehicleForGroup(pax) : c.vehicle),

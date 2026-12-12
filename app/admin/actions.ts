@@ -147,3 +147,38 @@ export async function quickAddFromMessage(_: QuickAddState, form: FormData): Pro
   redirect(`/admin?view=calendar&day=${x.date}&open=${id}`);
 }
 
+
+/**
+ * Reads a booking's saved email again (with the improved reader) and fills in what is still empty:
+ * client name, phone, email, pickup, drop-off, flight, passengers, and a date or time that was only a placeholder.
+ */
+export async function rereadEmail(form: FormData) {
+  await guard();
+  const id = Number(form.get("id"));
+  const { getBooking } = await import("@/lib/db");
+  const { extractBooking } = await import("@/lib/ai-booking");
+  const b = id > 0 ? await getBooking(id) : null;
+  const at = b ? b.notes.indexOf("\nEmail:\n") : -1;
+  if (!b || at < 0) return;
+  const x = await extractBooking(b.notes.slice(at + 8));
+  if (!x) return;
+  const fill = (old: string, found: string) => old.trim() || found.trim();
+  const dateWasPlaceholder = b.notes.includes("it's set to today");
+  const timeWasPlaceholder = b.notes.includes("it's set to 9:00 AM");
+  const pax = b.pax <= 1 && x.pax > 1 ? Math.min(99, x.pax) : b.pax;
+  const service = b.service;
+  const vehicle = b.vehicle;
+  const oldSuggested = suggestPrice(b.service, b.vehicle, b.pax);
+  const price = b.price == null || b.price === oldSuggested ? suggestPrice(service, vehicle, pax) ?? b.price : b.price;
+  await updateBooking(id, {
+    status: b.status, source: b.source, price, service, vehicle,
+    date: dateWasPlaceholder && x.date ? x.date : b.date,
+    time: timeWasPlaceholder && x.time ? x.time : b.time,
+    pickup: fill(b.pickup, x.pickup).slice(0, 200), dropoff: fill(b.dropoff, x.dropoff).slice(0, 200), pax,
+    airline: fill(b.airline, x.airline).slice(0, 80), flight: fill(b.flight, x.flight).slice(0, 20).toUpperCase(),
+    activities: fill(b.activities, x.activities).slice(0, 1500),
+    name: fill(b.name, x.name).slice(0, 120), email: fill(b.email, x.email || "").slice(0, 200), phone: fill(b.phone, x.phone).slice(0, 40),
+    notes: b.notes,
+  });
+  revalidatePath("/admin");
+}

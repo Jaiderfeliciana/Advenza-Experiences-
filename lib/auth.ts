@@ -58,3 +58,7 @@ export const pushTopic = () => `advenza-${sign("ntfy-topic:v1").replace(/[^A-Za-
 /** Signs a one-tap action (confirm / delete a booking) for the buttons on the phone alert. */
 export const actionSig = (id: number, act: string) => sign(`quick:${id}:${act}`).slice(0, 24);
 export const checkActionSig = (id: number, act: string, sig: string) => adminConfigured() && same(sig, actionSig(id, act));
+
+// Private link for the drivers' trips page. "New link" in the admin bumps the version, so an old link stops working.
+export const driversToken = (version: number) => sign(`drivers:v${version}`).replace(/[^A-Za-z0-9]/g, "").slice(0, 22);
+export const checkDriversToken = (t: string, version: number) => adminConfigured() && same(t, driversToken(version));

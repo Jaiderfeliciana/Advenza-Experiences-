@@ -53,6 +53,7 @@ export function Shell({ children, signedIn }: { children: React.ReactNode; signe
           <div className="adm-row">
             <Link href="/admin/revenue" className="adm-link">Revenue</Link>
             <Link href="/admin/partners" className="adm-link">Partners</Link>
+            <Link href="/admin/drivers" className="adm-link">Drivers</Link>
             <Link href="/admin/connect" className="adm-link" title="Viator emails and Google Calendar">Viator &amp; Calendar</Link>
             <a href={PLANNER_URL} target="_blank" rel="noopener" className="adm-link" title="Renato email imports (claude.ai planner)">Email imports ↗</a>
             <form action={logout}><button type="submit" className="adm-link">Sign out</button></form>

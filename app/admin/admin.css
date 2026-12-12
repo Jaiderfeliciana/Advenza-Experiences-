@@ -275,3 +275,17 @@ html.adm-intro body { overflow: hidden; }
 @keyframes admGrow { from { transform: scaleY(0); } to { transform: none; } }
 @keyframes admGrowX { from { transform: scaleX(0); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .adm-intro-layer { display: none !important; } .adm-enter * { animation: none !important; } }
+
+/* Drivers */
+.adm-day-head { justify-content: space-between; }
+.adm-send-drivers { border-color: rgba(37,211,102,.6); color: #8ff0b4; }
+.drv-admin { display: flex; flex-direction: column; gap: 16px; }
+.drv-admin .adm-card { display: flex; flex-direction: column; gap: 12px; }
+.drv-admin h2 { margin: 0; font-size: 18px; font-weight: 800; }
+.drv-admin p { margin: 0; }
+.drv-admin-hint { font-size: 13px !important; color: #8f8f8f !important; }
+.drv-send { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.drv-send-day { display: flex; flex-direction: column; gap: 10px; }
+.drv-send-day .btn { justify-content: center; box-sizing: border-box; }
+.drv-admin textarea { min-height: 0 !important; height: 56px !important; resize: none; }
+.drv-send-day pre { margin: 0; max-height: 320px; overflow: auto; padding: 12px; background: #0d0d0d; border: 1px solid rgba(255,255,255,.12); font-family: inherit; font-size: 13px; line-height: 1.5; white-space: pre-wrap; color: #d6d6d6; }

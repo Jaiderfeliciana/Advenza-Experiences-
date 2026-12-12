@@ -1,6 +1,8 @@
+import { headers } from "next/headers";
 import Link from "next/link";
 import { adminConfigured, isSignedIn } from "@/lib/auth";
-import { niceDate, niceTime, shortVehicle } from "@/lib/booking-text";
+import { niceDate, niceTime, shortVehicle, tripsMessage, tripsOf } from "@/lib/booking-text";
+import { driversPath } from "@/lib/drivers";
 import { dbConfigured, getSettings, listBookings, listCommissions, listPartners, type Booking } from "@/lib/db";
 import { notifyConfigured } from "@/lib/notify";
 import { quickAddFromMessage } from "./actions";
@@ -39,7 +41,9 @@ function Setup() {
   );
 }
 
-function Calendar({ all, month, day, today, open }: { all: Booking[]; month: string; day: string; today: string; open: number }) {
+function Calendar({ all, month, day, today, open, driversLink }: {
+  all: Booking[]; month: string; day: string; today: string; open: number; driversLink: string;
+}) {
   const [y, m] = month.split("-").map(Number);
   const first = new Date(y, m - 1, 1);
   const start = new Date(first);
@@ -90,6 +94,13 @@ function Calendar({ all, month, day, today, open }: { all: Booking[]; month: str
       <section className="adm-day" id="day">
         <div className="adm-row adm-day-head">
           <h2>{day === today ? `Today · ${niceDate(day, { weekday: "long", day: "numeric", month: "long" })}` : niceDate(day)}</h2>
+          <a
+            className="adm-btn adm-send-drivers"
+            href={`https://wa.me/?text=${encodeURIComponent(tripsMessage(day, tripsOf(all, day), driversLink))}`}
+            target="_blank" rel="noopener" title="Opens WhatsApp with this day's trips: choose your drivers' group"
+          >
+            Send to drivers
+          </a>
         </div>
         {dayList.length === 0 && <p className="adm-empty">No rides on this day.</p>}
         {dayList.map((b) => <BookingCard key={b.id} b={b} today={today} open={b.id === open} />)}
@@ -116,6 +127,9 @@ export default async function AdminPage({
   }
 
   const q = await searchParams;
+  const h = await headers();
+  const host = h.get("x-forwarded-host") || h.get("host") || "";
+  const driversLink = `${h.get("x-forwarded-proto") || (host.startsWith("localhost") ? "http" : "https")}://${host}${await driversPath().catch(() => "")}`;
   const view: View = VIEWS.some((x) => x.key === q.view) ? (q.view as View) : "calendar";
   const today = arubaDate();
   const day = isYmd(q.day) ? q.day! : today;
@@ -224,7 +238,7 @@ export default async function AdminPage({
       {loadError && <p className="adm-error" role="alert">{loadError}</p>}
 
       {!loadError && view === "calendar" && (
-        <Calendar all={all} month={month} day={day} today={today} open={Number(q.open) || 0} />
+        <Calendar all={all} month={month} day={day} today={today} open={Number(q.open) || 0} driversLink={driversLink} />
       )}
 
       {!loadError && view !== "calendar" && (

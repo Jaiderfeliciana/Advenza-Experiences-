@@ -115,3 +115,39 @@ export const suggestPrice = (service: string, vehicle: string, pax: number): num
       return null;
   }
 };
+
+type TripBooking = {
+  status: string; service: string; vehicle: string; date: string; time: string; pickup: string; dropoff: string; pax: number;
+  airline: string; flight: string; activities: string; name: string; phone: string; notes: string;
+};
+
+/** The guest's own note for drivers: the first part of the notes, without the panel's own lines. */
+export const driverNote = (notes: string) =>
+  notes.split(/\n\s*\n/)[0].split("\n")
+    .filter((l) => l.trim() && !/^(Added from|Not in the message|From an email|Guest's message|Email:|⚠|Viator|Travelers:|Pickup not chosen)/i.test(l.trim()))
+    .join(" · ").slice(0, 160);
+
+/** The day's trips (not cancelled), earliest first. */
+export const tripsOf = <T extends TripBooking>(all: T[], day: string) =>
+  all.filter((b) => b.date === day && b.status !== "cancelled").sort((a, b) => a.time.localeCompare(b.time));
+
+/** The day's trips as a WhatsApp message for the drivers' group. No prices. */
+export function tripsMessage(day: string, trips: TripBooking[], link?: string) {
+  const head = `🚐 *Advenza trips · ${niceDate(day, { weekday: "long", day: "numeric", month: "long" })}*`;
+  if (!trips.length) return [head, "", "No trips on this day.", link ? `\nLive list: ${link}` : ""].join("\n").trim();
+  const lines = [head, `${trips.length} trip${trips.length === 1 ? "" : "s"}`, ""];
+  trips.forEach((b, i) => {
+    lines.push(`*${i + 1}) ${niceTime(b.time)} · ${b.service}*${b.vehicle ? ` · ${shortVehicle(b.vehicle)}` : ""}`);
+    lines.push(`👤 ${b.name || "No name"} (${b.pax} pax)${b.phone ? ` · 📞 ${b.phone}` : ""}`);
+    lines.push(`📍 ${b.pickup || "Pickup to be confirmed"}${b.dropoff ? ` → ${b.dropoff}` : ""}`);
+    const flight = [b.airline, b.flight].filter(Boolean).join(" ");
+    if (flight) lines.push(`✈️ ${flight}`);
+    if (b.activities) lines.push(`🗺 ${b.activities}`);
+    const note = driverNote(b.notes);
+    if (note) lines.push(`📝 ${note}`);
+    if (b.status === "new") lines.push("⚠️ Not confirmed yet");
+    lines.push("");
+  });
+  if (link) lines.push(`Live list: ${link}`);
+  return lines.join("\n").trim();
+}

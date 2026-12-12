@@ -9,6 +9,7 @@ import Dots from "./Dots";
 import { PICK_VEHICLE_EVENT } from "./ReserveLink";
 import { Mail, WhatsAppSolid } from "./icons";
 import { trackBooking } from "@/lib/ads";
+import { suggestPrice } from "@/lib/booking-text";
 import { currentPartner, rememberPartner } from "@/lib/referral";
 
 const RED = "#E3262B";
@@ -118,6 +119,10 @@ export default function Booking() {
   if (isAirport && flight) summary.push(["Flight", flight]);
   if (showActs && st.stops.length) summary.push(["Activities", st.stops.join(", ")]);
   summary.push(["Passengers", st.pax]);
+  // The price from the rates on this page (the same one the booking is saved with).
+  const price = suggestPrice(st.service, st.vehicle, Number(st.pax) || 1);
+  const priceText = price != null ? `$${price.toLocaleString("en-US")}` : "";
+  summary.push(["Price", price != null ? `${priceText} USD${isAirport || st.service === "Premium Transportation" ? " · one way" : ""}` : "We'll send you the price"]);
 
   // The Advenza Bookings planner reads these lines (from the email or a pasted WhatsApp message),
   // so keep the "• Label: value" format and give the time in 24-hour form first.
@@ -132,6 +137,7 @@ export default function Booking() {
   if (st.drop.trim()) lines.push(`• Drop-off: ${st.drop}`);
   if (isAirport && flight) lines.push(`• Flight: ${flight}`);
   if (showActs && st.stops.length) lines.push(`• Activities: ${st.stops.join(", ")}`);
+  if (price != null) lines.push(`• Price: ${priceText}`);
   lines.push(`• Passengers: ${st.pax}`, `• Name: ${st.name}`, `• Email: ${st.email.trim()}`, `• Phone: ${st.phone.trim()}`);
   const notes = [unsureVehicle ? "Not sure which vehicle — please recommend one" : "", st.notes.trim()].filter(Boolean).join(". ");
   if (notes) lines.push(`• Notes: ${notes}`);

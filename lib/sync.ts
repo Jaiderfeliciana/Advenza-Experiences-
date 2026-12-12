@@ -58,13 +58,14 @@ export async function importViatorEmail(subject: string, body: string, origin = 
     timeNote,
   ].filter(Boolean).join("\n");
 
+  const viatorPrice = v.price ?? suggestPrice(v.service, v.vehicle, v.pax || 1);
   const id = await addImported({
-    status: "new", source: "viator", price: v.price ?? suggestPrice(v.service, v.vehicle, v.pax || 1), service: v.service, vehicle: v.vehicle, date,
+    status: "new", source: "viator", price: viatorPrice, service: v.service, vehicle: v.vehicle, date,
     time: v.time || "09:00", pickup: v.pickup, dropoff: "", pax: v.pax || 1, airline: "", flight: "", activities: "",
     name: v.name, email: v.email, phone: v.phone, notes,
   }, v.ref);
   if (id) {
-    await pushNewBooking(id, { service: v.service, date, time: v.time || "09:00", name: v.name, pax: v.pax || 1, pickup: v.pickup }, "viator", `${origin}/admin`)
+    await pushNewBooking(id, { service: v.service, date, time: v.time || "09:00", name: v.name, pax: v.pax || 1, pickup: v.pickup, price: viatorPrice }, "viator", `${origin}/admin`)
       .catch((e) => console.error("Phone alert failed", e));
   }
   return id ? { result: "added", id, ref: v.ref } : { result: "exists", ref: v.ref };
@@ -91,14 +92,15 @@ export async function importBookingEmail(id: string, from: string, subject: stri
     `\nEmail:\n${text}`,
   ].filter(Boolean).join("\n").slice(0, 2000);
   const pax = Math.min(99, Math.max(1, x.pax || 1));
+  const emailPrice = suggestPrice(x.service, x.vehicle, pax);
   const newId = await addImported({
-    status: "new", source: "email", price: suggestPrice(x.service, x.vehicle, pax), service: x.service.slice(0, 80), vehicle: x.vehicle.slice(0, 60), date,
+    status: "new", source: "email", price: emailPrice, service: x.service.slice(0, 80), vehicle: x.vehicle.slice(0, 60), date,
     time: x.time || "09:00", pickup: x.pickup.slice(0, 200), dropoff: x.dropoff.slice(0, 200), pax,
     airline: x.airline.slice(0, 80), flight: x.flight.slice(0, 20).toUpperCase(), activities: x.activities.slice(0, 1500),
     name: x.name.slice(0, 120), email: (x.email || "").slice(0, 200), phone: x.phone.slice(0, 40), notes,
   }, ref);
   if (newId) {
-    await pushNewBooking(newId, { service: x.service, date, time: x.time || "09:00", name: x.name, pax, pickup: x.pickup }, "email", `${origin}/admin`)
+    await pushNewBooking(newId, { service: x.service, date, time: x.time || "09:00", name: x.name, pax, pickup: x.pickup, price: emailPrice }, "email", `${origin}/admin`)
       .catch((e) => console.error("Phone alert failed", e));
   }
   return newId ? { result: "added", id: newId, ref } : { result: "exists", ref };

@@ -21,7 +21,7 @@ const niceTime = (t: string) => {
 
 export const notifyConfigured = () => Boolean(process.env.RESEND_API_KEY);
 
-export async function notifyOwner(id: number, b: NewBooking, adminUrl: string, source = "website") {
+export async function notifyOwner(id: number, b: NewBooking, adminUrl: string, source = "website", price: number | null = null) {
   const key = process.env.RESEND_API_KEY;
   if (!key) return;
   const to = (process.env.NOTIFY_EMAIL || CONTACT.email).split(",").map((s) => s.trim()).filter(Boolean);
@@ -33,6 +33,7 @@ export async function notifyOwner(id: number, b: NewBooking, adminUrl: string, s
     ["Service", b.service],
     ["Vehicle", b.vehicle],
     ["Passengers", String(b.pax)],
+    ["Price", price != null ? `$${price.toLocaleString("en-US", { maximumFractionDigits: 2 })} (website rate)` : "No set price: agree it with the customer"],
     ["Pickup", b.pickup],
     ["Drop-off", b.dropoff],
     ["Flight", [b.airline, b.flight].filter(Boolean).join(" ")],

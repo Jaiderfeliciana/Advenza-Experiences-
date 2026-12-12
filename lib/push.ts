@@ -6,7 +6,7 @@ import { niceDate, niceTime } from "./booking-text";
 // subscribes to the private topic shown on /admin/connect. NTFY_URL can point at another ntfy server.
 const base = () => (process.env.NTFY_URL || "https://ntfy.sh").replace(/\/$/, "");
 
-type PushBooking = { service: string; date: string; time: string; name: string; pax: number; pickup: string };
+type PushBooking = { service: string; date: string; time: string; name: string; pax: number; pickup: string; price?: number | null };
 
 type Action = { action: "view" | "http"; label: string; url: string; method?: string; clear?: boolean };
 
@@ -29,7 +29,7 @@ export function pushNewBooking(id: number, b: PushBooking, source: string, admin
   const quick = (act: string) => `${new URL(adminUrl).origin}/api/quick?id=${id}&act=${act}&sig=${actionSig(id, act)}`;
   return send(
     `${again ? "⏰ Still waiting: " : ""}New booking #${id} (${SOURCE[source] || source})`,
-    `${when} · ${b.service} · ${b.name || "No name"} (${b.pax} pax)${b.pickup ? `\nPickup: ${b.pickup}` : ""}`,
+    `${when} · ${b.service} · ${b.name || "No name"} (${b.pax} pax)${b.price != null ? ` · $${b.price}` : ""}${b.pickup ? `\nPickup: ${b.pickup}` : ""}`,
     open,
     [
       { action: "http", label: "✅ Confirm", url: quick("confirm"), method: "POST", clear: true },

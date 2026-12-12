@@ -60,12 +60,13 @@ export async function POST(req: Request) {
     const source = body.source === "whatsapp" ? "whatsapp" : "website";
     const partner = Math.floor(Number(body.partner));
     // Priced from the rates on the website, so the booking counts in the revenue straight away.
-    const id = await createBooking(b, source, partner > 0 ? partner : null, suggestPrice(b.service, b.vehicle, b.pax));
+    const price = suggestPrice(b.service, b.vehicle, b.pax);
+    const id = await createBooking(b, source, partner > 0 ? partner : null, price);
     // Email the owner after answering the guest; a failed email never loses the booking.
     const adminUrl = new URL("/admin", req.url).toString();
-    after(() => notifyOwner(id, b, adminUrl, source).catch((e) => console.error("Booking email failed", e)));
-    after(() => pushNewBooking(id, b, source, adminUrl).catch((e) => console.error("Phone alert failed", e)));
-    return NextResponse.json({ ok: true, id });
+    after(() => notifyOwner(id, b, adminUrl, source, price).catch((e) => console.error("Booking email failed", e)));
+    after(() => pushNewBooking(id, { ...b, price }, source, adminUrl).catch((e) => console.error("Phone alert failed", e)));
+    return NextResponse.json({ ok: true, id, price });
   } catch (e) {
     console.error("Saving booking failed", e);
     return NextResponse.json({ error: "We couldn't save your booking just now. Please send it on WhatsApp." }, { status: 500 });

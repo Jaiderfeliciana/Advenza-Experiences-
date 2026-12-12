@@ -28,6 +28,7 @@ function Trip({ b, n }: { b: Booking; n: number }) {
           {b.vehicle && <span className="drv-car">{shortVehicle(b.vehicle)}</span>}
           {b.status === "new" && <span className="drv-flag">Not confirmed yet</span>}
         </div>
+        <div className="drv-row drv-price">💵 {b.price != null ? <b>${b.price.toLocaleString("en-US", { maximumFractionDigits: 2 })}</b> : "Price to be confirmed"}</div>
         <div className="drv-row">👤 <b>{b.name || "No name"}</b> · {b.pax} pax</div>
         {b.phone && (
           <div className="drv-row">
@@ -72,7 +73,10 @@ export default async function DriversPage({ params }: { params: Promise<{ token:
         <section key={day} className="drv-day">
           <h2>
             {label} <span>{niceDate(day, { weekday: "long", day: "numeric", month: "long" })}</span>
-            <em>{trips.length} trip{trips.length === 1 ? "" : "s"}</em>
+            <em>
+              {trips.length} trip{trips.length === 1 ? "" : "s"}
+              {trips.some((b) => b.price != null) && ` · $${trips.reduce((t, b) => t + (b.price ?? 0), 0).toLocaleString("en-US", { maximumFractionDigits: 2 })}`}
+            </em>
           </h2>
           {trips.length === 0 ? <p className="drv-empty">No trips.</p> : trips.map((b, i) => <Trip key={b.id} b={b} n={i + 1} />)}
         </section>

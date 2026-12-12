@@ -118,8 +118,10 @@ export const suggestPrice = (service: string, vehicle: string, pax: number): num
 
 type TripBooking = {
   status: string; service: string; vehicle: string; date: string; time: string; pickup: string; dropoff: string; pax: number;
-  airline: string; flight: string; activities: string; name: string; phone: string; notes: string;
+  airline: string; flight: string; activities: string; name: string; phone: string; notes: string; price?: number | null;
 };
+
+const usdText = (n: number) => `$${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 
 /** The guest's own note for drivers: the first part of the notes, without the panel's own lines. */
 export const driverNote = (notes: string) =>
@@ -131,13 +133,15 @@ export const driverNote = (notes: string) =>
 export const tripsOf = <T extends TripBooking>(all: T[], day: string) =>
   all.filter((b) => b.date === day && b.status !== "cancelled").sort((a, b) => a.time.localeCompare(b.time));
 
-/** The day's trips as a WhatsApp message for the drivers' group. No prices. */
+/** The day's trips as a WhatsApp message for the drivers' group, with each trip's price and the day's total. */
 export function tripsMessage(day: string, trips: TripBooking[], link?: string) {
   const head = `🚐 *Advenza trips · ${niceDate(day, { weekday: "long", day: "numeric", month: "long" })}*`;
   if (!trips.length) return [head, "", "No trips on this day.", link ? `\nLive list: ${link}` : ""].join("\n").trim();
-  const lines = [head, `${trips.length} trip${trips.length === 1 ? "" : "s"}`, ""];
+  const total = trips.reduce((t, b) => t + (b.price ?? 0), 0);
+  const lines = [head, `${trips.length} trip${trips.length === 1 ? "" : "s"}${total ? ` · total ${usdText(total)}` : ""}`, ""];
   trips.forEach((b, i) => {
     lines.push(`*${i + 1}) ${niceTime(b.time)} · ${b.service}*${b.vehicle ? ` · ${shortVehicle(b.vehicle)}` : ""}`);
+    lines.push(`💵 ${b.price != null ? usdText(b.price) : "Price to be confirmed"}`);
     lines.push(`👤 ${b.name || "No name"} (${b.pax} pax)${b.phone ? ` · 📞 ${b.phone}` : ""}`);
     lines.push(`📍 ${b.pickup || "Pickup to be confirmed"}${b.dropoff ? ` → ${b.dropoff}` : ""}`);
     const flight = [b.airline, b.flight].filter(Boolean).join(" ");

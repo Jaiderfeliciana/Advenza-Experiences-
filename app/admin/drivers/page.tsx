@@ -32,7 +32,7 @@ export default async function DriversAdminPage() {
           <h2>1. The drivers&apos; trips page</h2>
           <p>
             Post this link in your drivers&apos; WhatsApp group and pin it. It shows today&apos;s and tomorrow&apos;s trips
-            (time, client, phone, pickup, drop-off, flight, notes), updates by itself and never shows prices.
+            (time, price, client, phone, pickup, drop-off, flight, notes) and updates by itself.
           </p>
           <CopyBox text={link} label="Copy the link" />
           <div className="adm-row">

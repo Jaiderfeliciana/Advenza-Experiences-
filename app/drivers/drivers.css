@@ -23,3 +23,4 @@
 .drv-wa { margin-left: 10px; padding: 2px 8px; border: 1px solid rgba(37,211,102,.6); color: #8ff0b4 !important; text-decoration: none !important; font-size: 12px; font-weight: 700; }
 .drv-route { display: flex; flex-direction: column; gap: 4px; }
 .drv-note { color: #bdbdbd; font-size: 13px; }
+.drv-price b { color: #9de3b4; font-size: 16px; }

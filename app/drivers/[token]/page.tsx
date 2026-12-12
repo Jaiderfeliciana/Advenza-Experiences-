@@ -6,6 +6,7 @@ import { driverTrip } from "./actions";
 import { driverNote, niceDate, niceTime, shortVehicle, tripsOf } from "@/lib/booking-text";
 import { dbConfigured, listFrom, type Booking } from "@/lib/db";
 import { validDriversToken } from "@/lib/drivers";
+import { currentDriversTopic } from "@/lib/driver-alerts";
 
 export const dynamic = "force-dynamic";
 
@@ -64,6 +65,7 @@ function Trip({ b, n, token }: { b: Booking; n: number; token: string }) {
 export default async function DriversPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   if (!dbConfigured || !(await validDriversToken(token))) notFound();
+  const topic = await currentDriversTopic();
   const today = arubaDay(), tomorrow = arubaDay(1);
   const all = await listFrom(today);
   const days: [string, string, Booking[]][] = [
@@ -82,6 +84,17 @@ export default async function DriversPage({ params }: { params: Promise<{ token:
           <p>Updates by itself · last update {updated}</p>
         </div>
       </header>
+      <details className="drv-alerts">
+        <summary>🔔 Get pop-up alerts on your phone</summary>
+        <p>Your phone pops up for every new trip, change, confirmation and cancellation, plus today&apos;s list at 7:00 and tomorrow&apos;s at 20:00.</p>
+        <ol>
+          <li>Install the free <b>ntfy</b> app: <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">iPhone</a> or{" "}
+            <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Android</a>. Allow notifications.</li>
+          <li>Tap <a className="drv-btn drv-ok drv-sub" href={`ntfy://ntfy.sh/${topic}`}>Subscribe</a> or, in the app, tap <b>+</b> and type this name exactly:
+            <code>{topic}</code></li>
+          <li>Keep this name private: anyone who has it gets the alerts.</li>
+        </ol>
+      </details>
       {days.map(([label, day, trips]) => (
         <section key={day} className="drv-day">
           <h2>

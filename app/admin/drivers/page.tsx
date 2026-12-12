@@ -32,7 +32,7 @@ export default async function DriversAdminPage() {
           <h2>1. The drivers&apos; trips page</h2>
           <p>
             Post this link in your drivers&apos; WhatsApp group and pin it. It shows today&apos;s and tomorrow&apos;s trips
-            (time, price, client, phone, pickup, drop-off, flight, notes) and updates by itself.
+            (time, price, client, phone, pickup, drop-off, flight, notes) and updates by itself. Drivers can also turn on pop-up alerts from the page (🔔 at the top): new trips, changes, confirmations, cancellations, and the day&apos;s list at 7:00 and 20:00.
           </p>
           <CopyBox text={link} label="Copy the link" />
           <div className="adm-row">

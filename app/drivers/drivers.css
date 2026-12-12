@@ -31,3 +31,9 @@
 .drv-del { margin-left: auto; border-color: rgba(227,38,43,.6); color: #ff9a9d; }
 .drv-del:active { background: rgba(227,38,43,.15); }
 .drv-done { color: #9de3b4; font-size: 14px; font-weight: 800; }
+.drv-alerts { padding: 12px 14px; background: #10141a; border: 1px solid rgba(120,170,255,.3); font-size: 14px; line-height: 1.5; }
+.drv-alerts summary { cursor: pointer; font-weight: 800; font-size: 15px; }
+.drv-alerts p { margin: 8px 0 0; color: #cfd6e0; }
+.drv-alerts ol { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+.drv-alerts code { display: block; margin-top: 6px; padding: 8px 10px; background: #000; border: 1px solid rgba(255,255,255,.15); font-size: 15px; user-select: all; overflow-wrap: anywhere; }
+.drv-sub { display: inline-block; min-height: 0; padding: 4px 12px; color: #fff !important; text-decoration: none !important; }

@@ -11,11 +11,16 @@ type PushBooking = { service: string; date: string; time: string; name: string; 
 type Action = { action: "view" | "http"; label: string; url: string; method?: string; clear?: boolean };
 
 async function send(title: string, message: string, click?: string, actions?: Action[]) {
+  return sendTo(pushTopic(), title, message, { click, actions, priority: 5, tags: ["rotating_light"] });
+}
+
+/** Posts one alert to an ntfy topic (the owner's, or the drivers'). */
+export async function sendTo(topic: string, title: string, message: string, o: { click?: string; actions?: Action[]; priority?: number; tags?: string[] } = {}) {
   if (!adminConfigured()) return;
   const res = await fetch(base(), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ topic: pushTopic(), title, message, priority: 5, tags: ["rotating_light"], ...(click ? { click } : {}), ...(actions ? { actions } : {}) }),
+    body: JSON.stringify({ topic, title, message, priority: o.priority ?? 4, tags: o.tags ?? [], ...(o.click ? { click: o.click } : {}), ...(o.actions ? { actions: o.actions } : {}) }),
     signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) throw new Error(`ntfy answered ${res.status}: ${(await res.text()).slice(0, 200)}`);

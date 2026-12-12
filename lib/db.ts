@@ -152,6 +152,13 @@ async function ready() {
   return db;
 }
 
+/** Tells the drivers' phones about a change to a trip (loaded lazily: driver-alerts itself reads settings from here). */
+async function tellDrivers(before: Booking | null, afterId: number | null) {
+  const after = afterId ? await getBooking(afterId) : null;
+  const { alertDrivers } = await import("./driver-alerts");
+  await alertDrivers(before, after);
+}
+
 export async function createBooking(
   b: NewBooking, source: BookingSource = "website", partnerId: number | null = null, price: number | null = null,
 ): Promise<number> {
@@ -163,6 +170,7 @@ export async function createBooking(
             (SELECT id FROM partners WHERE id = ${partnerId}))
     RETURNING id`;
   if (partnerId) await syncCommission(row.id as number);
+  await tellDrivers(null, row.id as number);
   return row.id as number;
 }
 
@@ -233,11 +241,13 @@ export async function addBooking(b: BookingInput): Promise<number> {
             ${b.airline}, ${b.flight}, ${b.activities}, ${b.name}, ${b.email}, ${b.phone}, ${b.notes})
     RETURNING id`;
   if (b.partner_id) await setBookingPartner(row.id as number, b.partner_id);
+  await tellDrivers(null, row.id as number);
   return row.id as number;
 }
 
 export async function updateBooking(id: number, b: BookingInput) {
   const db = await ready();
+  const before = await getBooking(id);
   await db`
     UPDATE bookings SET status = ${b.status}, source = ${b.source}, price = ${b.price}, service = ${b.service}, vehicle = ${b.vehicle},
       date = ${b.date}, time = ${b.time}, pickup = ${b.pickup}, dropoff = ${b.dropoff}, pax = ${b.pax}, airline = ${b.airline},
@@ -246,6 +256,7 @@ export async function updateBooking(id: number, b: BookingInput) {
     WHERE id = ${id}`;
   if (b.partner_id !== undefined) await setBookingPartner(id, b.partner_id);
   else await syncCommission(id);
+  await tellDrivers(before, id);
 }
 
 export async function setBookingPrice(id: number, price: number) {
@@ -256,15 +267,19 @@ export async function setBookingPrice(id: number, price: number) {
 
 export async function setStatus(id: number, status: BookingStatus) {
   const db = await ready();
+  const before = await getBooking(id);
   await db`UPDATE bookings SET status = ${status}, updated_at = now() WHERE id = ${id}`;
   await syncCommission(id);
+  await tellDrivers(before, id);
 }
 
 export async function deleteBooking(id: number) {
   const db = await ready();
+  const before = await getBooking(id);
   // An unpaid commission for a deleted booking goes too; a paid one stays on the sheet as history.
   await db`DELETE FROM commissions WHERE booking_id = ${id} AND NOT paid`;
   await db`DELETE FROM bookings WHERE id = ${id}`;
+  await tellDrivers(before, null);
 }
 
 export async function getBookingByRef(ref: string): Promise<Booking | null> {
@@ -282,6 +297,7 @@ export async function addImported(b: BookingInput, ref: string): Promise<number 
             ${b.airline}, ${b.flight}, ${b.activities}, ${b.name}, ${b.email}, ${b.phone}, ${b.notes})
     ON CONFLICT (ref) WHERE ref IS NOT NULL DO NOTHING
     RETURNING id`;
+  if (row) await tellDrivers(null, row.id as number);
   return row ? (row.id as number) : null;
 }
 

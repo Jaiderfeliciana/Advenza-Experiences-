@@ -2,5 +2,9 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "npm ci",
-  "buildCommand": "next build"
+  "buildCommand": "next build",
+  "crons": [
+    { "path": "/api/drivers/daily?when=morning", "schedule": "0 11 * * *" },
+    { "path": "/api/drivers/daily?when=evening", "schedule": "0 0 * * *" }
+  ]
 }

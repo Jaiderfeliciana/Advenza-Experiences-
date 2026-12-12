@@ -1,6 +1,6 @@
 import "server-only";
 import { driversTopic } from "./auth";
-import { niceDate, niceTime, shortVehicle, tripsMessage, tripsOf } from "./booking-text";
+import { driverNote, niceDate, niceTime, shortVehicle, tripsMessage, tripsOf } from "./booking-text";
 import type { Booking } from "./db";
 import { driversPath, driversVersion } from "./drivers";
 import { sendTo } from "./push";
@@ -25,6 +25,9 @@ function details(b: Booking) {
     `👤 ${b.name || "No name"} (${b.pax} pax)${b.phone ? ` · ${b.phone}` : ""}`,
     `📍 ${b.pickup || "Pickup to be confirmed"}${b.dropoff ? ` → ${b.dropoff}` : ""}`,
     flight && `✈️ ${flight}`,
+    b.activities && `🗺 ${b.activities}`,
+    b.email && `✉️ ${b.email}`,
+    driverNote(b.notes) && `📝 ${driverNote(b.notes)}`,
     b.status === "new" && "⚠️ Not confirmed yet",
   ].filter(Boolean).join("\n");
 }

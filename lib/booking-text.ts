@@ -119,6 +119,7 @@ export const suggestPrice = (service: string, vehicle: string, pax: number): num
 type TripBooking = {
   status: string; service: string; vehicle: string; date: string; time: string; pickup: string; dropoff: string; pax: number;
   airline: string; flight: string; activities: string; name: string; phone: string; notes: string; price?: number | null;
+  id?: number; email?: string;
 };
 
 const usdText = (n: number) => `$${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
@@ -127,7 +128,7 @@ const usdText = (n: number) => `$${n.toLocaleString("en-US", { maximumFractionDi
 export const driverNote = (notes: string) =>
   notes.split(/\n\s*\n/)[0].split("\n")
     .filter((l) => l.trim() && !/^(Added from|Not in the message|From an email|Guest's message|Email:|⚠|Viator|Travelers:|Pickup not chosen)/i.test(l.trim()))
-    .join(" · ").slice(0, 160);
+    .join(" · ").slice(0, 400);
 
 /** The day's trips (not cancelled), earliest first. */
 export const tripsOf = <T extends TripBooking>(all: T[], day: string) =>
@@ -149,6 +150,8 @@ export function tripsMessage(day: string, trips: TripBooking[], link?: string) {
     if (b.activities) lines.push(`🗺 ${b.activities}`);
     const note = driverNote(b.notes);
     if (note) lines.push(`📝 ${note}`);
+    if (b.email) lines.push(`✉️ ${b.email}`);
+    if (b.id) lines.push(`🔖 Booking #${b.id}`);
     if (b.status === "new") lines.push("⚠️ Not confirmed yet");
     lines.push("");
   });

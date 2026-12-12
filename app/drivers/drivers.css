@@ -37,3 +37,8 @@
 .drv-alerts ol { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
 .drv-alerts code { display: block; margin-top: 6px; padding: 8px 10px; background: #000; border: 1px solid rgba(255,255,255,.15); font-size: 15px; user-select: all; overflow-wrap: anywhere; }
 .drv-sub { display: inline-block; min-height: 0; padding: 4px 12px; color: #fff !important; text-decoration: none !important; }
+.drv-ref { color: #9a9a9a; font-size: 12px; }
+.drv-full { margin-top: 2px; font-size: 13px; }
+.drv-full summary { cursor: pointer; color: #9ec3ff; font-weight: 700; }
+.drv-full pre { margin: 8px 0 0; padding: 10px; max-height: 420px; overflow: auto; background: #050505; border: 1px solid rgba(255,255,255,.12); color: #d8d8d8; font: inherit; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.drv-row a[href^="tel:"] { white-space: nowrap; }

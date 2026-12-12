@@ -4,7 +4,7 @@ import logo from "@/assets/images/logo.png";
 import { AutoRefresh, ConfirmButton } from "@/app/admin/ClientBits";
 import { driverTrip } from "./actions";
 import { driverNote, niceDate, niceTime, shortVehicle, tripsOf } from "@/lib/booking-text";
-import { dbConfigured, listFrom, type Booking } from "@/lib/db";
+import { dbConfigured, listFrom, SOURCES, type Booking } from "@/lib/db";
 import { validDriversToken } from "@/lib/drivers";
 import { currentDriversTopic } from "@/lib/driver-alerts";
 
@@ -31,7 +31,7 @@ function Trip({ b, n, token }: { b: Booking; n: number; token: string }) {
           {b.status === "new" && <span className="drv-flag">Not confirmed yet</span>}
         </div>
         <div className="drv-row drv-price">💵 {b.price != null ? <b>${b.price.toLocaleString("en-US", { maximumFractionDigits: 2 })}</b> : "Price to be confirmed"}</div>
-        <div className="drv-row">👤 <b>{b.name || "No name"}</b> · {b.pax} pax</div>
+        <div className="drv-row">👤 <b>{b.name || "No name"}</b> · {b.pax} {b.pax === 1 ? "passenger" : "passengers"}</div>
         {b.phone && (
           <div className="drv-row">
             📞 <a href={`tel:${b.phone.replace(/[^\d+]/g, "")}`}>{b.phone}</a>
@@ -44,7 +44,18 @@ function Trip({ b, n, token }: { b: Booking; n: number; token: string }) {
         </div>
         {flight && <div className="drv-row">✈️ {flight}</div>}
         {b.activities && <div className="drv-row">🗺 {b.activities}</div>}
+        {b.email && <div className="drv-row">✉️ <a href={`mailto:${b.email}`}>{b.email}</a></div>}
         {note && <div className="drv-row drv-note">📝 {note}</div>}
+        <div className="drv-row drv-ref">
+          Booking #{b.id} · booked via {SOURCES.find((x) => x.key === b.source)?.label || b.source}{b.ref && !b.ref.startsWith("mail:") ? ` · ref ${b.ref}` : ""}
+          {b.partner_name ? ` · partner ${b.partner_name}` : ""}
+        </div>
+        {b.notes.trim() && (
+          <details className="drv-full">
+            <summary>All booking notes &amp; the original message</summary>
+            <pre>{b.notes.trim()}</pre>
+          </details>
+        )}
         <form action={driverTrip} className="drv-acts">
           <input type="hidden" name="token" value={token} />
           <input type="hidden" name="id" value={b.id} />

@@ -206,3 +206,5 @@ img { display: block; }
 
 .credit a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .credit a:hover { color: #fff; }
+.sent .pay-btn { margin-top: 10px; align-self: flex-start; }
+.sent .pay-note { font-size: 12px; color: #9a9a9a; }

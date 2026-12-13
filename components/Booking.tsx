@@ -7,7 +7,7 @@ import {
 } from "@/lib/site";
 import Dots from "./Dots";
 import { PICK_VEHICLE_EVENT } from "./ReserveLink";
-import { Mail, WhatsAppSolid } from "./icons";
+import { Card, Mail, WhatsAppSolid } from "./icons";
 import { trackBooking } from "@/lib/ads";
 import { suggestPrice } from "@/lib/booking-text";
 import { currentPartner, rememberPartner } from "@/lib/referral";
@@ -141,6 +141,7 @@ export default function Booking() {
   lines.push(`• Passengers: ${st.pax}`, `• Name: ${st.name}`, `• Email: ${st.email.trim()}`, `• Phone: ${st.phone.trim()}`);
   const notes = [unsureVehicle ? "Not sure which vehicle — please recommend one" : "", st.notes.trim()].filter(Boolean).join(". ");
   if (notes) lines.push(`• Notes: ${notes}`);
+  lines.push("", `Pay online: ${CONTACT.pay}`);
   const message = lines.join("\n");
   const waLink = `${CONTACT.whatsapp}?text=${encodeURIComponent(message)}`;
 
@@ -407,6 +408,10 @@ export default function Booking() {
                     <div className="sent" role="status">
                       <strong>✓ Booking request received{send.id ? ` — reference #${send.id}` : ""}</strong>
                       <span>We&apos;ll confirm your ride and price personally by WhatsApp or email.</span>
+                      <a href={CONTACT.pay} target="_blank" rel="noopener" className="btn btn-red pay-btn">
+                        <Card size={18} color="#fff" />Pay online{price != null ? ` · ${priceText}` : ""}
+                      </a>
+                      <span className="pay-note">Secure online payment.</span>
                     </div>
                   ) : ready ? (
                     <>

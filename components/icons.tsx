@@ -45,6 +45,13 @@ export const Phone = () => (
   </svg>
 );
 
+export const Card = ({ size = 22, color = "#E3262B" }: P) => (
+  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="2.5" y="5" width="19" height="14" rx="2" />
+    <path d="M2.5 10h19M6 15h4" />
+  </svg>
+);
+
 export const Facebook = () => (
   <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="#E3262B">
     <path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v7h4v-7h3l1-4h-4V8z" />

@@ -10,6 +10,8 @@ export const CONTACT = {
   tiktokHandle: "@advenzaexperiences1",
   location: "Hyatt Place Aruba, Oranjestad",
   hours: "Open 24 hours, 7 days a week",
+  /** Online payment page (card). */
+  pay: "https://quickclick.com/r/siu9k",
 };
 
 export type VehicleName = "Chevrolet Suburban" | "Ford Transit" | "Hyundai County";

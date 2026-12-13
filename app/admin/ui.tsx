@@ -2,7 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import logo from "@/assets/images/logo.png";
-import { adminConfigured, isSignedIn } from "@/lib/auth";
+import { adminConfigured, isSignedIn, payPath } from "@/lib/auth";
+import { siteOrigin } from "@/lib/driver-alerts";
 import { niceDate, niceTime, shortVehicle } from "@/lib/booking-text";
 import { dbConfigured, SOURCES, type Booking, type BookingStatus } from "@/lib/db";
 import { CREATED_BY, PLANNER_URL } from "@/lib/site";
@@ -75,6 +76,8 @@ const sourceLabel = (s: string) => SOURCES.find((x) => x.key === s)?.label || s;
 
 export function BookingCard({ b, today, open, showDate }: { b: Booking; today: string; open?: boolean; showDate?: boolean }) {
   const wa = b.phone.replace(/\D/g, "");
+  const payUrl = `${siteOrigin()}${payPath(b.id)}`;
+  const payText = `Hi${b.name ? ` ${b.name.split(" ")[0]}` : ""}! Your Advenza ride #${b.id} on ${niceDate(b.date, { weekday: "short", day: "numeric", month: "short" })} at ${niceTime(b.time)} is confirmed ✅${b.price != null ? ` Amount: ${money(b.price)} USD.` : ""}\n\nYou can pay securely online here:\n${payUrl}`;
   const rows: [string, string][] = [
     ["When", `${niceDate(b.date)} at ${niceTime(b.time)}`],
     ["Service", b.service],
@@ -93,6 +96,7 @@ export function BookingCard({ b, today, open, showDate }: { b: Booking; today: s
     ["Booked via", sourceLabel(b.source) + (b.ref ? ` · ${b.ref}` : "")],
     ["Received", new Date(b.created_at).toLocaleString("en-US", { timeZone: "America/Aruba", dateStyle: "medium", timeStyle: "short" })],
     ["Reference", `#${b.id}`],
+    ["Payment page", payUrl],
   ];
   return (
     <details className={`adm-booking st-${b.status}`} open={open} id={`b${b.id}`}>
@@ -151,6 +155,12 @@ export function BookingCard({ b, today, open, showDate }: { b: Booking; today: s
             </form>
           )}
           {wa.length >= 7 && <a className="adm-btn" href={`https://wa.me/${wa}`} target="_blank" rel="noopener">WhatsApp customer</a>}
+          {(b.status === "confirmed" || b.status === "completed") && wa.length >= 7 && (
+            <a className="adm-btn primary" href={`https://wa.me/${wa}?text=${encodeURIComponent(payText)}`} target="_blank" rel="noopener">💳 Send payment link</a>
+          )}
+          {(b.status === "confirmed" || b.status === "completed") && b.email && (
+            <a className="adm-btn" href={`mailto:${b.email}?subject=${encodeURIComponent(`Your Advenza ride #${b.id} is confirmed`)}&body=${encodeURIComponent(payText)}`}>💳 Email payment link</a>
+          )}
           {b.email && <a className="adm-btn" href={`mailto:${b.email}?subject=${encodeURIComponent(`Your Advenza booking #${b.id}`)}`}>Email customer</a>}
           <form action={removeBooking}>
             <input type="hidden" name="id" value={b.id} />

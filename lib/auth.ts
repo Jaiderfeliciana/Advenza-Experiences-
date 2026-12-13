@@ -63,4 +63,8 @@ export const checkActionSig = (id: number, act: string, sig: string) => adminCon
 export const driversToken = (version: number) => sign(`drivers:v${version}`).replace(/[^A-Za-z0-9]/g, "").slice(0, 22);
 /** The drivers' private ntfy topic; it changes with the drivers' link, so a new link also cuts off old phones. */
 export const driversTopic = (version: number) => `advenza-drv-${sign(`drivers-topic:v${version}`).replace(/[^A-Za-z0-9]/g, "").slice(0, 18).toLowerCase()}`;
+/** The guest's own payment page for one booking: /pay/<id>/<paySig>. */
+export const paySig = (id: number) => sign(`pay:${id}`).replace(/[^A-Za-z0-9]/g, "").slice(0, 16);
+export const checkPaySig = (id: number, s: string) => adminConfigured() && same(s, paySig(id));
+export const payPath = (id: number) => `/pay/${id}/${paySig(id)}`;
 export const checkDriversToken = (t: string, version: number) => adminConfigured() && same(t, driversToken(version));

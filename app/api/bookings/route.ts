@@ -1,3 +1,4 @@
+import { payPath } from "@/lib/auth";
 import { after, NextResponse } from "next/server";
 import { createBooking, dbConfigured, type NewBooking } from "@/lib/db";
 import { notifyOwner } from "@/lib/notify";
@@ -66,7 +67,7 @@ export async function POST(req: Request) {
     const adminUrl = new URL("/admin", req.url).toString();
     after(() => notifyOwner(id, b, adminUrl, source, price).catch((e) => console.error("Booking email failed", e)));
     after(() => pushNewBooking(id, { ...b, price }, source, adminUrl).catch((e) => console.error("Phone alert failed", e)));
-    return NextResponse.json({ ok: true, id, price });
+    return NextResponse.json({ ok: true, id, price, pay: payPath(id) });
   } catch (e) {
     console.error("Saving booking failed", e);
     return NextResponse.json({ error: "We couldn't save your booking just now. Please send it on WhatsApp." }, { status: 500 });

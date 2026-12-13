@@ -39,7 +39,9 @@ const capacityOf = (v: string) => VEHICLE_CAPACITY[v as VehicleName] ?? 25;
 
 export default function Booking() {
   const [st, setSt] = useState<State>(INITIAL);
-  const [send, setSend] = useState<{ state: "idle" | "sending" | "sent" | "error"; id?: number; error?: string }>({ state: "idle" });
+  const [send, setSend] = useState<{ state: "idle" | "sending" | "sent" | "error"; id?: number; pay?: string; error?: string }>({ state: "idle" });
+  // The booking's status for the payment step: the Pay button only shows once the owner has confirmed.
+  const [payStatus, setPayStatus] = useState<{ status: string; price: number | null } | null>(null);
   const [company, setCompany] = useState(""); // spam trap, stays empty for people
   const formRef = useRef<HTMLFormElement>(null);
   const set = (patch: Partial<State>) => {
@@ -80,6 +82,20 @@ export default function Booking() {
       }
     }, 30);
   };
+
+  // On the payment step, check every 10 seconds whether the owner has confirmed the booking.
+  useEffect(() => {
+    if (st.step !== 4 || !send.id || !send.pay) return;
+    const sig = send.pay.split("/").pop();
+    let stop = false;
+    const check = () =>
+      fetch(`/api/bookings/status?id=${send.id}&sig=${sig}`, { cache: "no-store" })
+        .then((r) => r.json()).then((d) => { if (!stop && d.status) setPayStatus({ status: d.status, price: d.price ?? null }); })
+        .catch(() => undefined);
+    check();
+    const t = setInterval(() => { if (!document.hidden) check(); }, 10000);
+    return () => { stop = true; clearInterval(t); };
+  }, [st.step, send.id, send.pay]);
 
   // ---- Derived values ----
   const isBus = st.vehicle === "Hyundai County";
@@ -142,7 +158,6 @@ export default function Booking() {
   lines.push(`• Passengers: ${st.pax}`, `• Name: ${st.name}`, `• Email: ${st.email.trim()}`, `• Phone: ${st.phone.trim()}`);
   const notes = [unsureVehicle ? "Not sure which vehicle — please recommend one" : "", st.notes.trim()].filter(Boolean).join(". ");
   if (notes) lines.push(`• Notes: ${notes}`);
-  lines.push("", `Pay online: ${CONTACT.pay}`);
   const message = lines.join("\n");
   const waLink = `${CONTACT.whatsapp}?text=${encodeURIComponent(message)}`;
 
@@ -156,15 +171,15 @@ export default function Booking() {
   const submit = async () => {
     // Already saved when the guest tapped "Send on WhatsApp" with these same details: don't save it twice.
     if (waSaved.current && waSaved.current.message === message) {
-      const id = await waSaved.current.id;
-      if (id) { setSend({ state: "sent", id }); goStep(4); return; }
+      const saved = await waSaved.current.id;
+      if (saved) { setSend({ state: "sent", ...saved }); goStep(4); return; }
     }
     setSend({ state: "sending" });
     try {
       const res = await fetch("/api/bookings", { method: "POST", headers: { "Content-Type": "application/json" }, body: payload("website") });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) throw new Error(data.error || "We couldn't send your booking just now. Please send it on WhatsApp.");
-      setSend({ state: "sent", id: data.id });
+      setSend({ state: "sent", id: data.id, pay: data.pay });
       trackBooking(data.id);
       goStep(4);
     } catch (e) {
@@ -173,7 +188,7 @@ export default function Booking() {
   };
   // "Send on WhatsApp": save the booking in the booking system first (under a second), then open
   // WhatsApp with the booking's reference number in the message, so the owner can match the chat.
-  const waSaved = useRef<{ message: string; id: Promise<number | undefined> } | null>(null);
+  const waSaved = useRef<{ message: string; id: Promise<{ id: number; pay?: string } | undefined> } | null>(null);
   const sendWhatsApp = async (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
     if (send.state === "sending") return;
@@ -183,14 +198,16 @@ export default function Booking() {
     setSend({ state: "sending" });
     if (waSaved.current?.message !== message) {
       const id = fetch("/api/bookings", { method: "POST", headers: { "Content-Type": "application/json" }, body: payload("whatsapp"), keepalive: true })
-        .then((r) => r.json()).then((d) => (d.ok ? (d.id as number) : undefined)).catch(() => undefined);
+        .then((r) => r.json()).then((d) => (d.ok ? { id: d.id as number, pay: d.pay as string | undefined } : undefined)).catch(() => undefined);
       waSaved.current = { message, id };
     }
-    const id = await Promise.race([waSaved.current!.id, new Promise<undefined>((r) => setTimeout(() => r(undefined), 6000))]);
-    const text = encodeURIComponent(id ? `${message}\n• Reference: #${id}` : message);
+    const saved = await Promise.race([waSaved.current!.id, new Promise<undefined>((r) => setTimeout(() => r(undefined), 6000))]);
+    const id = saved?.id;
+    const payLine = saved?.pay ? `\n• My payment page: ${window.location.origin}${saved.pay}` : "";
+    const text = encodeURIComponent(id ? `${message}\n• Reference: #${id}${payLine}` : message);
     const number = CONTACT.whatsapp.replace(/\D/g, "");
     const web = `https://wa.me/${number}?text=${text}`;
-    setSend(id ? { state: "sent", id } : { state: "idle" });
+    setSend(saved ? { state: "sent", ...saved } : { state: "idle" });
     if (id) { trackBooking(id); goStep(4); }
     if (win) { win.location.href = web; return; }
     if (!phone) { window.location.href = web; return; }
@@ -443,7 +460,7 @@ export default function Booking() {
                 <span>We&apos;ll confirm your ride personally by WhatsApp or email.</span>
               </div>
               <div className="summary">
-                <div className="summary-head"><span>Your payment</span></div>
+                <div className="summary-head"><span>Your booking</span></div>
                 <div className="summary-row"><span>Ride</span><span>{st.service}{st.vehicle ? ` · ${st.vehicle}` : ""}</span></div>
                 <div className="summary-row"><span>When</span><span>{st.date} at {st.time}</span></div>
                 <div className="summary-row"><span>Passengers</span><span>{st.pax}</span></div>
@@ -454,16 +471,30 @@ export default function Booking() {
                 </div>
               </div>
               <div className="pay-box">
-                <a href={CONTACT.pay} target="_blank" rel="noopener" className="btn btn-red pay-btn" style={{ boxShadow: "0 0 30px rgba(227,38,43,0.4)" }}>
-                  <Card size={18} color="#fff" />Pay online{price != null ? ` · ${priceText}` : ""}
-                </a>
-                <p className="pay-note">
-                  Secure online payment. Opens in a new tab.{send.id ? ` Add reference #${send.id} with your payment.` : ""}
-                  {price == null ? " We'll message you the price first." : ""}
-                </p>
+                {payStatus && (payStatus.status === "confirmed" || payStatus.status === "completed") ? (
+                  <>
+                    <p className="ok" style={{ margin: 0 }}>✓ Your ride is confirmed. You can pay now.</p>
+                    <a href={CONTACT.pay} target="_blank" rel="noopener" className="btn btn-red pay-btn" style={{ boxShadow: "0 0 30px rgba(227,38,43,0.4)" }}>
+                      <Card size={18} color="#fff" />Pay online{payStatus.price != null ? ` · $${payStatus.price.toLocaleString("en-US")}` : price != null ? ` · ${priceText}` : ""}
+                    </a>
+                    <p className="pay-note">Secure online payment. Opens in a new tab.{send.id ? ` Add reference #${send.id} with your payment.` : ""}</p>
+                  </>
+                ) : payStatus?.status === "cancelled" ? (
+                  <p className="send-error" style={{ margin: 0 }}>This booking was cancelled. Message us on WhatsApp with any questions.</p>
+                ) : (
+                  <div className="pay-wait">
+                    <strong>Waiting for confirmation</strong>
+                    <span>We&apos;re checking your ride. The Pay button appears here as soon as we confirm it.</span>
+                  </div>
+                )}
+                {send.pay && (
+                  <p className="pay-note">
+                    No need to wait here: keep <a href={send.pay} target="_blank" rel="noopener">your payment page</a> and pay there once we confirm.
+                  </p>
+                )}
               </div>
               <div className="form-foot">
-                <button type="button" className="btn btn-back" onClick={() => { setSt(INITIAL); setSend({ state: "idle" }); waSaved.current = null; goStep(1); }}>
+                <button type="button" className="btn btn-back" onClick={() => { setSt(INITIAL); setSend({ state: "idle" }); setPayStatus(null); waSaved.current = null; goStep(1); }}>
                   Book another ride
                 </button>
               </div>

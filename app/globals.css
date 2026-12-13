@@ -212,3 +212,6 @@ img { display: block; }
 .pay-box .pay-btn { margin-top: 0; font-size: 16px; padding-left: 26px; padding-right: 26px; }
 .pay-note { margin: 0; font-size: 13px; color: #9a9a9a; }
 .summary-row.pay-total span:last-child { color: #9de3b4; font-weight: 800; }
+.pay-wait { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid rgba(245,176,65,.5); background: rgba(245,176,65,.08); color: #f5d9a8; font-size: 14px; line-height: 1.5; }
+.pay-wait strong { font-size: 15px; }
+.pay-note a { color: #fff; }

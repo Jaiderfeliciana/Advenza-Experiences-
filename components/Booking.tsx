@@ -14,10 +14,10 @@ import { currentPartner, rememberPartner } from "@/lib/referral";
 
 const RED = "#E3262B";
 const OFF = "rgba(255,255,255,0.15)";
-const STEP_TITLES = ["Service & vehicle", "Date, time & pickup", "Your details & send"];
+const STEP_TITLES = ["Service & vehicle", "Date, time & pickup", "Your details & send", "Payment"];
 
 type State = {
-  step: 1 | 2 | 3;
+  step: 1 | 2 | 3 | 4;
   service: string; vehicle: string; date: string; time: string; pickup: string; drop: string; pax: string;
   name: string; notes: string; airline: string; flight: string; email: string; phone: string; stops: string[];
 };
@@ -68,7 +68,8 @@ export default function Booking() {
   }, []);
 
   const goStep = (n: number) => {
-    set({ step: Math.min(3, Math.max(1, n)) as State["step"] });
+    if (n === 4) setSt((s) => ({ ...s, step: 4 })); // keeps the "sent" state: the payment step needs the reference
+    else set({ step: Math.min(3, Math.max(1, n)) as State["step"] });
     setTimeout(() => {
       const f = formRef.current;
       if (!f) return;
@@ -156,7 +157,7 @@ export default function Booking() {
     // Already saved when the guest tapped "Send on WhatsApp" with these same details: don't save it twice.
     if (waSaved.current && waSaved.current.message === message) {
       const id = await waSaved.current.id;
-      if (id) { setSend({ state: "sent", id }); return; }
+      if (id) { setSend({ state: "sent", id }); goStep(4); return; }
     }
     setSend({ state: "sending" });
     try {
@@ -165,6 +166,7 @@ export default function Booking() {
       if (!res.ok || !data.ok) throw new Error(data.error || "We couldn't send your booking just now. Please send it on WhatsApp.");
       setSend({ state: "sent", id: data.id });
       trackBooking(data.id);
+      goStep(4);
     } catch (e) {
       setSend({ state: "error", error: e instanceof Error ? e.message : String(e) });
     }
@@ -189,7 +191,7 @@ export default function Booking() {
     const number = CONTACT.whatsapp.replace(/\D/g, "");
     const web = `https://wa.me/${number}?text=${text}`;
     setSend(id ? { state: "sent", id } : { state: "idle" });
-    if (id) trackBooking(id);
+    if (id) { trackBooking(id); goStep(4); }
     if (win) { win.location.href = web; return; }
     if (!phone) { window.location.href = web; return; }
     // Phones: open the WhatsApp app directly; if it doesn't open (not installed), use the web link.
@@ -238,10 +240,10 @@ export default function Booking() {
           </p>
           <div className="steps">
             <div className="steps-rail" aria-hidden="true">
-              <div style={{ transform: `scaleY(${st.step === 1 ? 0 : st.step === 2 ? 0.5 : 1})` }} />
+              <div style={{ transform: `scaleY(${(st.step - 1) / 3})` }} />
             </div>
             <ol>
-              {["Choose your service and vehicle", "Add date, time, pickup and flight", "Send your request — we confirm fast"].map((label, i) => {
+              {["Choose your service and vehicle", "Add date, time, pickup and flight", "Send your request — we confirm fast", "Pay securely online"].map((label, i) => {
                 const k = i + 1;
                 return (
                   <li key={k} style={{ color: k === st.step ? "#fff" : k < st.step ? "#d6d6d6" : "#8a8a8a" }}>
@@ -257,11 +259,11 @@ export default function Booking() {
         <form ref={formRef} id="booking-form" className="form" aria-label="Booking request" data-fx="up" onSubmit={(e) => e.preventDefault()}>
           <div className="form-head">
             <div>
-              <div className="form-step">Step {st.step} of 3</div>
+              <div className="form-step">Step {st.step} of 4</div>
               <div className="form-title">{STEP_TITLES[st.step - 1]}</div>
             </div>
             <div className="progress" aria-hidden="true">
-              {[1, 2, 3].map((k) => <span key={k} style={{ background: st.step >= k ? RED : OFF }} />)}
+              {[1, 2, 3, 4].map((k) => <span key={k} style={{ background: st.step >= k ? RED : OFF }} />)}
             </div>
           </div>
 
@@ -408,10 +410,9 @@ export default function Booking() {
                     <div className="sent" role="status">
                       <strong>✓ Booking request received{send.id ? ` — reference #${send.id}` : ""}</strong>
                       <span>We&apos;ll confirm your ride and price personally by WhatsApp or email.</span>
-                      <a href={CONTACT.pay} target="_blank" rel="noopener" className="btn btn-red pay-btn">
-                        <Card size={18} color="#fff" />Pay online{price != null ? ` · ${priceText}` : ""}
-                      </a>
-                      <span className="pay-note">Secure online payment.</span>
+                      <button type="button" className="btn btn-red pay-btn" onClick={() => goStep(4)}>
+                        <Card size={18} color="#fff" />Next: payment →
+                      </button>
                     </div>
                   ) : ready ? (
                     <>
@@ -431,6 +432,40 @@ export default function Booking() {
                     </>
                   )}
                 </div>
+              </div>
+            </div>
+          )}
+
+          {st.step === 4 && (
+            <div className="stack">
+              <div className="sent" role="status">
+                <strong>✓ Booking request received{send.id ? ` — reference #${send.id}` : ""}</strong>
+                <span>We&apos;ll confirm your ride personally by WhatsApp or email.</span>
+              </div>
+              <div className="summary">
+                <div className="summary-head"><span>Your payment</span></div>
+                <div className="summary-row"><span>Ride</span><span>{st.service}{st.vehicle ? ` · ${st.vehicle}` : ""}</span></div>
+                <div className="summary-row"><span>When</span><span>{st.date} at {st.time}</span></div>
+                <div className="summary-row"><span>Passengers</span><span>{st.pax}</span></div>
+                {send.id ? <div className="summary-row"><span>Reference</span><span>#{send.id}</span></div> : null}
+                <div className="summary-row pay-total">
+                  <span>Amount</span>
+                  <span>{price != null ? `${priceText} USD${isAirport || st.service === "Premium Transportation" ? " · one way" : ""}` : "We'll send you the price"}</span>
+                </div>
+              </div>
+              <div className="pay-box">
+                <a href={CONTACT.pay} target="_blank" rel="noopener" className="btn btn-red pay-btn" style={{ boxShadow: "0 0 30px rgba(227,38,43,0.4)" }}>
+                  <Card size={18} color="#fff" />Pay online{price != null ? ` · ${priceText}` : ""}
+                </a>
+                <p className="pay-note">
+                  Secure online payment. Opens in a new tab.{send.id ? ` Add reference #${send.id} with your payment.` : ""}
+                  {price == null ? " We'll message you the price first." : ""}
+                </p>
+              </div>
+              <div className="form-foot">
+                <button type="button" className="btn btn-back" onClick={() => { setSt(INITIAL); setSend({ state: "idle" }); waSaved.current = null; goStep(1); }}>
+                  Book another ride
+                </button>
               </div>
             </div>
           )}

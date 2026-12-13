@@ -121,7 +121,7 @@ img { display: block; }
 .form-head > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px; }
 .form-step { font-size: 11px; font-weight: 600; letter-spacing: 4px; text-transform: uppercase; color: var(--red); }
 .form-title { font-size: 20px; font-weight: 800; letter-spacing: -.5px; }
-.progress { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.progress { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .progress span { height: 3px; transition: background-color .4s ease; }
 .stack { display: flex; flex-direction: column; gap: 28px; }
 .form fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 12px; }
@@ -208,3 +208,7 @@ img { display: block; }
 .credit a:hover { color: #fff; }
 .sent .pay-btn { margin-top: 10px; align-self: flex-start; }
 .sent .pay-note { font-size: 12px; color: #9a9a9a; }
+.pay-box { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.pay-box .pay-btn { margin-top: 0; font-size: 16px; padding-left: 26px; padding-right: 26px; }
+.pay-note { margin: 0; font-size: 13px; color: #9a9a9a; }
+.summary-row.pay-total span:last-child { color: #9de3b4; font-weight: 800; }
